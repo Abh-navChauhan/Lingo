@@ -10,21 +10,21 @@ export const QuestionBubble = ({ question }: Props) => {
       <Image
         src="/mascot.svg"
         alt="Mascot"
-        height={60}
-        width={60}
-        className="hidden lg:block"
+        height={52}
+        width={52}
+        className="hidden lg:block shrink-0"
       />
       <Image
         src="/mascot.svg"
         alt="Mascot"
-        height={40}
-        width={40}
-        className="block lg:hidden"
+        height={38}
+        width={38}
+        className="block lg:hidden shrink-0"
       />
-      <div className="relative py-2 px-4 border-2 rounded-xl text-sm lg:text-base">
+      <div className="relative py-3 px-4 border border-indigo-200/80 bg-indigo-50/50 rounded-2xl text-sm lg:text-base font-bold text-slate-800 shadow-xs">
         {question}
         <div
-          className="absolute -left-3 top-1/2 w-0 h-0 border-x-8 border-x-transparent border-t-8 transform -translate-y-1/2 rotate-90"
+          className="absolute -left-2 top-1/2 w-3 h-3 bg-indigo-50 border-l border-b border-indigo-200/80 rotate-45 -translate-y-1/2"
         />
       </div>
     </div>

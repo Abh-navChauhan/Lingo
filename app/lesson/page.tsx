@@ -1,22 +1,32 @@
 import { redirect } from "next/navigation";
 
 import { getLesson, getUserProgress, getUserSubscription } from "@/db/queries";
+import { loadAdaptiveLearnerContext } from "@/lib/adaptive-server";
 
 import { Quiz } from "./quiz";
 
-const LessonPage = async () => {
+type Props = {
+  searchParams?: {
+    revision?: string;
+  };
+};
+
+const LessonPage = async ({ searchParams }: Props) => {
   const lessonData = getLesson();
   const userProgressData = getUserProgress();
   const userSubscriptionData = getUserSubscription();
+  const adaptiveData = loadAdaptiveLearnerContext();
 
   const [
     lesson,
     userProgress,
     userSubscription,
+    adaptive,
   ] = await Promise.all([
     lessonData,
     userProgressData,
     userSubscriptionData,
+    adaptiveData,
   ]);
 
   if (!lesson || !userProgress) {
@@ -34,6 +44,11 @@ const LessonPage = async () => {
       initialHearts={userProgress.hearts}
       initialPercentage={initialPercentage}
       userSubscription={userSubscription}
+      initialDifficulty={adaptive.initialDifficulty.difficulty}
+      initialDifficultyReason={adaptive.initialDifficulty.reason}
+      dueChallengeIds={adaptive.revision.dueChallengeIds}
+      masteredChallengeIds={adaptive.revision.masteredChallengeIds}
+      isRevisionMode={searchParams?.revision === "1"}
     />
   );
 };

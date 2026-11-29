@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="400" style="background:#0f172a; font-family:sans-serif;">
+<text x="410.0" y="35" text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="bold">Model Comparison on Final Test Set (SYNTHETIC data)</text>
+<text x="410.0" y="58" text-anchor="middle" fill="#94a3b8" font-size="12">Macro-F1, Balanced Accuracy, Accuracy - not real-world learner performance</text>
+<line x1="80" y1="272.0" x2="780" y2="272.0" stroke="#334155" stroke-dasharray="3,3"/>
+<text x="72" y="276.0" text-anchor="end" fill="#64748b" font-size="11">20%</text>
+<line x1="80" y1="224.0" x2="780" y2="224.0" stroke="#334155" stroke-dasharray="3,3"/>
+<text x="72" y="228.0" text-anchor="end" fill="#64748b" font-size="11">40%</text>
+<line x1="80" y1="176.0" x2="780" y2="176.0" stroke="#334155" stroke-dasharray="3,3"/>
+<text x="72" y="180.0" text-anchor="end" fill="#64748b" font-size="11">60%</text>
+<line x1="80" y1="128.0" x2="780" y2="128.0" stroke="#334155" stroke-dasharray="3,3"/>
+<text x="72" y="132.0" text-anchor="end" fill="#64748b" font-size="11">80%</text>
+<line x1="80" y1="80.0" x2="780" y2="80.0" stroke="#334155" stroke-dasharray="3,3"/>
+<text x="72" y="84.0" text-anchor="end" fill="#64748b" font-size="11">100%</text>
+<rect x="125.5" y="264.344" width="24" height="55.656" fill="#10b981" rx="3"/>
+<text x="137.5" y="259.344" text-anchor="middle" fill="#e2e8f0" font-size="9">0.23</text>
+<rect x="153.5" y="240.008" width="24" height="79.99199999999999" fill="#8b5cf6" rx="3"/>
+<text x="165.5" y="235.008" text-anchor="middle" fill="#e2e8f0" font-size="9">0.33</text>
+<rect x="181.5" y="192.00799999999998" width="24" height="127.992" fill="#3b82f6" rx="3"/>
+<text x="193.5" y="187.00799999999998" text-anchor="middle" fill="#e2e8f0" font-size="9">0.53</text>
+<text x="167.5" y="342" text-anchor="middle" fill="#cbd5e1" font-size="11">Majority-Class Baseline</text>
+<rect x="300.5" y="104.52799999999999" width="24" height="215.472" fill="#10b981" rx="3"/>
+<text x="312.5" y="99.52799999999999" text-anchor="middle" fill="#e2e8f0" font-size="9">0.90</text>
+<rect x="328.5" y="109.78399999999999" width="24" height="210.216" fill="#8b5cf6" rx="3"/>
+<text x="340.5" y="104.78399999999999" text-anchor="middle" fill="#e2e8f0" font-size="9">0.88</text>
+<rect x="356.5" y="97.78400000000002" width="24" height="222.21599999999998" fill="#3b82f6" rx="3"/>
+<text x="368.5" y="92.78400000000002" text-anchor="middle" fill="#e2e8f0" font-size="9">0.93</text>
+<text x="342.5" y="342" text-anchor="middle" fill="#cbd5e1" font-size="11">Logistic Regression</text>
+<rect x="475.5" y="107.144" width="24" height="212.856" fill="#10b981" rx="3"/>
+<text x="487.5" y="102.144" text-anchor="middle" fill="#e2e8f0" font-size="9">0.89</text>
+<rect x="503.5" y="110.672" width="24" height="209.328" fill="#8b5cf6" rx="3"/>
+<text x="515.5" y="105.672" text-anchor="middle" fill="#e2e8f0" font-size="9">0.87</text>
+<rect x="531.5" y="101.33599999999998" width="24" height="218.66400000000002" fill="#3b82f6" rx="3"/>
+<text x="543.5" y="96.33599999999998" text-anchor="middle" fill="#e2e8f0" font-size="9">0.91</text>
+<text x="517.5" y="342" text-anchor="middle" fill="#cbd5e1" font-size="11">Decision Tree</text>
+<rect x="650.5" y="96.19999999999999" width="24" height="223.8" fill="#10b981" rx="3"/>
+<text x="662.5" y="91.19999999999999" text-anchor="middle" fill="#e2e8f0" font-size="9">0.93</text>
+<rect x="678.5" y="101.45600000000002" width="24" height="218.54399999999998" fill="#8b5cf6" rx="3"/>
+<text x="690.5" y="96.45600000000002" text-anchor="middle" fill="#e2e8f0" font-size="9">0.91</text>
+<rect x="706.5" y="92.45599999999999" width="24" height="227.544" fill="#3b82f6" rx="3"/>
+<text x="718.5" y="87.45599999999999" text-anchor="middle" fill="#e2e8f0" font-size="9">0.95</text>
+<text x="692.5" y="342" text-anchor="middle" fill="#cbd5e1" font-size="11">Random Forest</text>
+<rect x="200" y="370" width="14" height="14" fill="#10b981" rx="3"/>
+<text x="220" y="382" fill="#cbd5e1" font-size="12">Macro F1</text>
+<rect x="360" y="370" width="14" height="14" fill="#8b5cf6" rx="3"/>
+<text x="380" y="382" fill="#cbd5e1" font-size="12">Balanced Acc.</text>
+<rect x="520" y="370" width="14" height="14" fill="#3b82f6" rx="3"/>
+<text x="540" y="382" fill="#cbd5e1" font-size="12">Accuracy</text>
+</svg>

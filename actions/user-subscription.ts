@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm";
 
 import db from "@/db/drizzle";
 import { userEarnedPremium } from "@/db/schema";
-import { getUserEarnedPremium } from "@/db/queries";
+import { getUserEarnedPremium, getUserLearningSessions } from "@/db/queries";
+import { evaluateMeritPremiumFromSessions } from "@/lib/merit-premium";
 
 export const claimEarnedPremium = async () => {
   const { userId } = await auth();
@@ -15,20 +16,33 @@ export const claimEarnedPremium = async () => {
     throw new Error("Unauthorized");
   }
 
-  const current = await getUserEarnedPremium();
+  const [current, sessions] = await Promise.all([
+    getUserEarnedPremium(),
+    getUserLearningSessions(),
+  ]);
 
-  if (!current || !current.isEligible) {
-    return { error: "not_eligible" };
+  const meritEval = evaluateMeritPremiumFromSessions(sessions);
+
+  if (!current || !meritEval.isEligible) {
+    return { error: "not_eligible", details: meritEval.explanation };
   }
 
-  const durationDays = current.tier === "7_DAY_LEGENDARY_PASS" ? 7 : 3;
   const now = new Date();
-  const expiresAt = new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000);
+  const expiresAt = new Date(
+    now.getTime() + meritEval.durationDays * 24 * 60 * 60 * 1000
+  );
 
-  await db.update(userEarnedPremium).set({
-    unlockedAt: now,
-    expiresAt: expiresAt,
-  }).where(eq(userEarnedPremium.userId, userId));
+  await db
+    .update(userEarnedPremium)
+    .set({
+      isEligible: true,
+      tier: meritEval.tier,
+      progressPercentage: meritEval.progressPercentage,
+      unlockedReason: meritEval.explanation,
+      unlockedAt: now,
+      expiresAt,
+    })
+    .where(eq(userEarnedPremium.userId, userId));
 
   revalidatePath("/shop");
   revalidatePath("/learn");

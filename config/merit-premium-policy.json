@@ -1,0 +1,19 @@
+{
+  "policy_version": "2.2.0",
+  "tier_name": "3_DAY_PRACTICE_BOOST",
+  "tier_label": "3-Day Practice Boost",
+  "pass_duration_days": 3,
+  "min_completed_lessons": 3,
+  "min_first_attempt_accuracy": 0.7,
+  "min_active_days_7d": 5,
+  "consistency_window_days": 7,
+  "allow_cold_start": false,
+  "allow_imputed_values": false,
+  "require_explicit_claim": true,
+  "use_uncalibrated_mastery_as_proof": false,
+  "criteria_copy": {
+    "completed_lessons": "Complete at least 3 Spanish lessons with recorded question telemetry",
+    "first_attempt_accuracy": "Maintain >= 70% first-attempt quiz accuracy across qualifying lessons",
+    "consistency_7d": "Practice on at least 5 of the last 7 days (observed UTC calendar days)"
+  }
+}

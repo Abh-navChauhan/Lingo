@@ -28,7 +28,7 @@ const QuestsPage = async () => {
   const isPro = !!userSubscription?.isActive;
 
   return ( 
-    <div className="flex flex-row-reverse gap-[48px] px-6">
+    <div className="flex flex-col lg:flex-row-reverse gap-8 lg:gap-10">
       <StickyWrapper>
         <UserProgress
           activeCourse={userProgress.activeCourse}
@@ -41,42 +41,47 @@ const QuestsPage = async () => {
         )}
       </StickyWrapper>
       <FeedWrapper>
-        <div className="w-full flex flex-col items-center">
+        <div className="w-full rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm flex flex-col items-center">
           <Image
             src="/quests.svg"
             alt="Quests"
-            height={90}
-            width={90}
+            height={72}
+            width={72}
           />
-          <h1 className="text-center font-bold text-neutral-800 text-2xl my-6">
-            Quests
+          <h1 className="text-center font-black text-slate-900 text-2xl mt-4 mb-2">
+            Learning Quests
           </h1>
-          <p className="text-muted-foreground text-center text-lg mb-6">
-            Complete quests by earning points.
+          <p className="text-slate-500 text-center text-sm mb-6">
+            Earn XP by completing Spanish lessons and spaced reviews to reach milestone goals.
           </p>
-          <ul className="w-full">
+          <ul className="w-full divide-y divide-slate-100">
             {quests.map((quest) => {
-              const progress = (userProgress.points / quest.value) * 100;
+              const progress = Math.min(100, Math.round((userProgress.points / quest.value) * 100));
 
               return (
-                <div
-                  className="flex items-center w-full p-4 gap-x-4 border-t-2"
+                <li
+                  className="flex items-center w-full py-4 gap-x-4"
                   key={quest.title}
                 >
                   <Image
                     src="/points.svg"
                     alt="Points"
-                    width={60}
-                    height={60}
+                    width={48}
+                    height={48}
                   />
                   <div className="flex flex-col gap-y-2 w-full">
-                    <p className="text-neutral-700 text-xl font-bold">
-                      {quest.title}
-                    </p>
-                    <Progress value={progress} className="h-3" />
+                    <div className="flex items-center justify-between">
+                      <p className="text-slate-800 text-base font-extrabold">
+                        {quest.title}
+                      </p>
+                      <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                        {progress}%
+                      </span>
+                    </div>
+                    <Progress value={progress} className="h-2.5" />
                   </div>
-                </div>
-              )
+                </li>
+              );
             })}
           </ul>
         </div>

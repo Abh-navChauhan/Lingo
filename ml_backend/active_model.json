@@ -1,0 +1,19 @@
+{
+  "active_version": "1.2.0",
+  "available_versions": {
+    "1.1.0": {
+      "models_dir": "models",
+      "notebooks_dir": "notebooks",
+      "dataset_file": "data/student_performance.csv",
+      "data_source": "synthetic_bootstrap",
+      "description": "Legacy v1.1.0 synthetic bootstrap bundle (Beta/Gaussian latent consistency)"
+    },
+    "1.2.0": {
+      "models_dir": "models/v1.2.0",
+      "notebooks_dir": "notebooks/v1.2.0",
+      "dataset_file": "data/student_performance_longitudinal_v1.2.csv",
+      "data_source": "synthetic_longitudinal",
+      "description": "Promoted v1.2.0 longitudinal synthetic bundle matching production calendar feature semantics"
+    }
+  }
+}

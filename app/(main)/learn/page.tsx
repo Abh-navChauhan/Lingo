@@ -5,6 +5,8 @@ import { Quests } from "@/components/quests";
 import { FeedWrapper } from "@/components/feed-wrapper";
 import { UserProgress } from "@/components/user-progress";
 import { StickyWrapper } from "@/components/sticky-wrapper";
+import { AdaptivePathCard } from "@/components/adaptive-path-card";
+import { loadAdaptiveLearnerContext } from "@/lib/adaptive-server";
 import { lessons, units as unitsSchema } from "@/db/schema";
 import { 
   getCourseProgress, 
@@ -23,6 +25,7 @@ const LearnPage = async () => {
   const lessonPercentageData = getLessonPercentage();
   const unitsData = getUnits();
   const userSubscriptionData = getUserSubscription();
+  const adaptiveData = loadAdaptiveLearnerContext();
 
   const [
     userProgress,
@@ -30,12 +33,14 @@ const LearnPage = async () => {
     courseProgress,
     lessonPercentage,
     userSubscription,
+    adaptive,
   ] = await Promise.all([
     userProgressData,
     unitsData,
     courseProgressData,
     lessonPercentageData,
     userSubscriptionData,
+    adaptiveData,
   ]);
 
   if (!userProgress || !userProgress.activeCourse) {
@@ -47,9 +52,14 @@ const LearnPage = async () => {
   }
 
   const isPro = !!userSubscription?.isActive;
+  const totalLessons = units.reduce((acc, unit) => acc + unit.lessons.length, 0);
+  const completedLessons = units.reduce(
+    (acc, unit) => acc + unit.lessons.filter((lesson) => lesson.completed).length,
+    0
+  );
 
   return (
-    <div className="flex flex-row-reverse gap-[48px] px-6">
+    <div className="flex flex-col lg:flex-row-reverse gap-8 lg:gap-10">
       <StickyWrapper>
         <UserProgress
           activeCourse={userProgress.activeCourse}
@@ -64,6 +74,18 @@ const LearnPage = async () => {
       </StickyWrapper>
       <FeedWrapper>
         <Header title={userProgress.activeCourse.title} />
+        <AdaptivePathCard
+          learningPath={adaptive.learningPath}
+          revision={adaptive.revision}
+          courseSummary={{
+            courseTitle: userProgress.activeCourse.title,
+            completedLessons,
+            totalLessons,
+            activeDays7d: adaptive.activeDays7d,
+            sessionsCount: adaptive.sessionsCount,
+          }}
+          compact
+        />
         {units.map((unit) => (
           <div key={unit.id} className="mb-10">
             <Unit

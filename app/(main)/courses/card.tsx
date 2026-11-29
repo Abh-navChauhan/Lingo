@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { Check } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
@@ -21,30 +21,53 @@ export const Card = ({
   active,
 }: Props) => {
   return (
-    <div
+    <button
+      type="button"
       onClick={() => onClick(id)}
+      disabled={disabled}
       className={cn(
-        "h-full border-2 rounded-xl border-b-4 hover:bg-black/5 cursor-pointer active:border-b-2 flex flex-col items-center justify-between p-3 pb-6 min-h-[217px] min-w-[200px]",
+        "w-full text-left rounded-2xl border bg-white p-5 shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md flex flex-col justify-between min-h-[210px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+        active
+          ? "border-emerald-500 ring-2 ring-emerald-100 bg-emerald-50/20"
+          : "border-slate-200 hover:border-slate-300",
         disabled && "pointer-events-none opacity-50"
       )}
     >
-      <div className="min-[24px] w-full flex items-center justify-end">
+      <div className="w-full flex items-center justify-between">
+        <span
+          className={cn(
+            "text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border",
+            active
+              ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+              : "bg-slate-100 text-slate-600 border-slate-200"
+          )}
+        >
+          {active ? "Active Track" : "Course"}
+        </span>
         {active && (
-          <div className="rounded-md bg-green-600 flex items-center justify-center p-1.5">
-            <Check className="text-white stroke-[4] h-4 w-4" />
+          <div className="rounded-full bg-emerald-600 flex items-center justify-center p-1 shadow-xs">
+            <Check className="text-white stroke-[3.5] h-3.5 w-3.5" />
           </div>
         )}
       </div>
-      <Image
-        src={imageSrc}
-        alt={title}
-        height={70}
-        width={93.33}
-        className="rounded-lg drop-shadow-md border object-cover"
-      />
-      <p className="text-neutral-700 text-center font-bold mt-3">
-        {title}
-      </p>
-    </div>
+
+      <div className="my-5 flex items-center justify-center">
+        <Image
+          src={imageSrc}
+          alt={title}
+          height={72}
+          width={96}
+          className="rounded-xl drop-shadow-sm border border-slate-200 object-cover"
+        />
+      </div>
+
+      <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+        <p className="text-slate-900 font-extrabold text-base">{title}</p>
+        <span className="inline-flex items-center gap-x-1 text-xs font-bold text-emerald-700">
+          {active ? "Resume" : "Select"}
+          <ArrowRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </button>
   );
 };

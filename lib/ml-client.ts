@@ -2,7 +2,8 @@
  * SERVER-SIDE CLIENT FOR THE PYTHON SML MICROSERVICE
  * --------------------------------------------------
  * Connects Next.js server actions and API routes to the handwritten Python
- * SML backend. Never fabricates fake ML predictions when the backend is down.
+ * SML backend (`ml_backend/main.py`). Never exposes private backend URLs to
+ * browser code and never fabricates ML outputs when the backend is unavailable.
  */
 
 const ML_API_BASE = process.env.ML_API_URL || "http://127.0.0.1:8000";
@@ -20,13 +21,38 @@ export interface FeatureContribution {
   contribution: number;
 }
 
+export interface ClusterProfile {
+  cluster_id: number;
+  name: string;
+  description: string;
+  train_count?: number;
+  train_share_pct?: number;
+  centroid_original_scale?: Record<string, number>;
+  centroid_standardized?: Record<string, number>;
+}
+
 export interface MLPredictionResponse extends ModelPredictionDetail {
   model_used: string;
+  model_version: string;
+  selection_criterion: string;
+  prediction_pathway: "trained_model" | "cold_start" | "rule_based_fallback";
+  is_cold_start: boolean;
+  cold_start_note: string | null;
+  class_probabilities: Record<string, number>;
   cluster_id: number;
   cluster_name: string;
   cluster_description: string;
+  cluster_separation_note?: string;
+  cluster_distances?: Record<string, number>;
+  student_cluster_visible?: boolean;
+  cluster_display_note?: string;
+  probability_calibration_status?: string;
+  cluster_profile?: ClusterProfile;
   feature_contributions: FeatureContribution[];
-  is_cold_start: boolean;
+  feature_contributions_model?: string;
+  imputed_features: string[];
+  unknown_categories: string[];
+  prediction_timestamp: string;
   model_comparison?: Record<string, ModelPredictionDetail>;
 }
 
@@ -71,6 +97,21 @@ export interface EvaluateSessionResponse {
   };
 }
 
+function isValidPrediction(pred: unknown): pred is MLPredictionResponse {
+  if (!pred || typeof pred !== "object") return false;
+  const p = pred as Record<string, unknown>;
+  return (
+    (p.predicted_mastery === "Beginner" ||
+      p.predicted_mastery === "Intermediate" ||
+      p.predicted_mastery === "Advanced") &&
+    typeof p.model_used === "string" &&
+    typeof p.model_version === "string" &&
+    typeof p.cluster_id === "number" &&
+    typeof p.cluster_name === "string" &&
+    typeof (p.class_probabilities ?? p.probabilities) === "object"
+  );
+}
+
 async function fetchML<T>(
   path: string,
   options?: RequestInit,
@@ -107,19 +148,29 @@ export async function checkMLHealth() {
 }
 
 export async function evaluateSessionWithML(payload: Record<string, unknown>) {
-  return fetchML<EvaluateSessionResponse>("/evaluate-session", {
+  const res = await fetchML<EvaluateSessionResponse>("/evaluate-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  if (!res.ok) return res;
+  if (!isValidPrediction(res.data?.prediction)) {
+    return { ok: false as const, error: "Invalid prediction schema returned by ML backend." };
+  }
+  return res;
 }
 
 export async function predictWithML(payload: Record<string, unknown>) {
-  return fetchML<MLPredictionResponse>("/predict", {
+  const res = await fetchML<MLPredictionResponse>("/predict", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
+  if (!res.ok) return res;
+  if (!isValidPrediction(res.data)) {
+    return { ok: false as const, error: "Invalid prediction schema returned by ML backend." };
+  }
+  return res;
 }
 
 export async function getMLAnalyticsSummary() {

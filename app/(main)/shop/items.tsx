@@ -11,19 +11,24 @@ import { POINTS_TO_REFILL } from "@/constants";
 import { refillHearts } from "@/actions/user-progress";
 import { claimEarnedPremium } from "@/actions/user-subscription";
 import { userEarnedPremium } from "@/db/schema";
+import type { MeritPremiumEvaluation } from "@/lib/merit-premium";
 
 type Props = {
   hearts: number;
   points: number;
   hasActiveSubscription: boolean;
+  hasLegacyUnverifiedRow?: boolean;
   earnedPremium: typeof userEarnedPremium.$inferSelect | null;
+  meritEvaluation: MeritPremiumEvaluation;
 };
 
 export const Items = ({
   hearts,
   points,
   hasActiveSubscription,
+  hasLegacyUnverifiedRow = false,
   earnedPremium,
+  meritEvaluation,
 }: Props) => {
   const [pending, startTransition] = useTransition();
 
@@ -44,7 +49,7 @@ export const Items = ({
       claimEarnedPremium()
         .then((res) => {
           if (res?.error) {
-            toast.error("You have not yet reached the required mastery criteria.");
+            toast.error("You have not yet reached the required merit eligibility benchmarks.");
           } else {
             toast.success("Congratulations! Earned Premium access unlocked!");
           }
@@ -53,10 +58,9 @@ export const Items = ({
     });
   };
 
-  const progressPct = earnedPremium?.progressPercentage || 40;
-  const predictedMastery = earnedPremium?.predictedMastery || "Beginner";
-  const isEligible = !!earnedPremium?.isEligible;
-  const expiresAt = earnedPremium?.expiresAt;
+  const progressPct = meritEvaluation.progressPercentage;
+  const isEligible = meritEvaluation.isEligible;
+  const expiresAt = hasActiveSubscription ? earnedPremium?.expiresAt : null;
   const daysRemaining = expiresAt
     ? Math.max(0, Math.ceil((new Date(expiresAt).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
     : 0;
@@ -133,23 +137,23 @@ export const Items = ({
           <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex flex-col gap-y-2">
             <div className="flex items-center gap-x-2 text-green-800 font-bold">
               <Trophy className="h-5 w-5 text-yellow-500" />
-              <span>{earnedPremium?.tier || "Legendary Pass"} Active</span>
+              <span>{earnedPremium?.tier || meritEvaluation.tier} Active</span>
             </div>
             <p className="text-sm text-green-700">
-              {daysRemaining} days remaining · Full Unlimited Hearts & Adaptive AI challenges unlocked.
+              {daysRemaining} days remaining · Full Unlimited Hearts &amp; Adaptive Review unlocked.
             </p>
             <p className="text-xs text-neutral-500 italic">
-              {earnedPremium?.unlockedReason || "Unlocked via proven machine learning performance."}
+              {meritEvaluation.explanation}
             </p>
           </div>
         ) : isEligible ? (
           <div className="bg-indigo-100/70 border border-indigo-300 rounded-2xl p-4 flex flex-col gap-y-3">
             <div className="flex items-center gap-x-2 text-indigo-900 font-bold">
               <CheckCircle2 className="h-5 w-5 text-indigo-600" />
-              <span>You have qualified for free Premium!</span>
+              <span>You have qualified for free Merit Premium!</span>
             </div>
             <p className="text-sm text-indigo-700">
-              Your predicted mastery level is <span className="font-bold underline">{predictedMastery}</span>. Click below to activate your merit challenge pass immediately.
+              {meritEvaluation.explanation} Click below to activate your {meritEvaluation.durationDays}-day pass.
             </p>
             <Button
               onClick={onClaimPremium}
@@ -161,6 +165,11 @@ export const Items = ({
           </div>
         ) : (
           <div className="flex flex-col gap-y-3">
+            {hasLegacyUnverifiedRow && (
+              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+                An earlier database entitlement record is pending cleanup and is not treated as an active pass because the observed requirements below are not yet met.
+              </div>
+            )}
             <div className="flex items-center justify-between text-sm font-bold text-neutral-700">
               <span>Progress towards Unlocking:</span>
               <span className="text-indigo-600">{progressPct}%</span>
@@ -172,21 +181,17 @@ export const Items = ({
               />
             </div>
             <div className="bg-white border rounded-xl p-3 text-xs text-neutral-600 flex flex-col gap-y-1.5">
-              <p className="font-bold text-neutral-800">Qualification Benchmarks:</p>
-              <div className="flex items-center gap-x-2">
-                <span className={predictedMastery !== "Beginner" ? "text-green-600 font-bold" : "text-neutral-400"}>
-                  {predictedMastery !== "Beginner" ? "✓" : "○"}
-                </span>
-                <span>ML Predicted Mastery: <strong>{predictedMastery}</strong> (Intermediate or Advanced required)</span>
-              </div>
-              <div className="flex items-center gap-x-2">
-                <span className="text-neutral-400">○</span>
-                <span>Maintain &gt;= 70% quiz accuracy over 3+ completed lessons</span>
-              </div>
-              <div className="flex items-center gap-x-2">
-                <span className="text-neutral-400">○</span>
-                <span>Demonstrate active learning consistency</span>
-              </div>
+              <p className="font-bold text-neutral-800">Qualification Benchmarks (Observed Data Only):</p>
+              {meritEvaluation.criteria.map((criterion) => (
+                <div key={criterion.key} className="flex items-start gap-x-2">
+                  <span className={criterion.passed ? "text-green-600 font-bold" : "text-neutral-400"}>
+                    {criterion.passed ? "✓" : "○"}
+                  </span>
+                  <span>
+                    {criterion.description} — <strong>{criterion.value}</strong>
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         )}

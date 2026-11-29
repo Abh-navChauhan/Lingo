@@ -1,0 +1,925 @@
+{
+  "model_version": "1.1.0",
+  "random_seed": 42,
+  "generated_at_utc": "2026-11-29T17:50:24.234059+00:00",
+  "selected_model": "Random Forest",
+  "primary_model": "Random Forest",
+  "best_validation_model": "Random Forest",
+  "selection_criterion": "Highest Validation Macro-F1 (Final Test set strictly excluded from selection)",
+  "interpretable_comparison_model": "Multinomial Logistic Regression",
+  "class_mapping": {
+    "classes": [
+      "Beginner",
+      "Intermediate",
+      "Advanced"
+    ],
+    "class_to_index": {
+      "Beginner": 0,
+      "Intermediate": 1,
+      "Advanced": 2
+    },
+    "index_to_class": {
+      "0": "Beginner",
+      "1": "Intermediate",
+      "2": "Advanced"
+    }
+  },
+  "feature_schema": {
+    "numeric_features": [
+      "previous_accuracy",
+      "topic_accuracy",
+      "num_attempts",
+      "avg_response_time",
+      "completion_rate",
+      "learning_consistency",
+      "recent_improvement"
+    ],
+    "categorical_features": [
+      "topic",
+      "previous_mastery"
+    ],
+    "categories": {
+      "topic": [
+        "Food & Dining",
+        "Grammar & Verbs",
+        "Numbers & Time",
+        "Spanish Basics",
+        "Travel & Places"
+      ],
+      "previous_mastery": [
+        "Advanced",
+        "Beginner",
+        "Intermediate"
+      ]
+    },
+    "feature_names": [
+      "previous_accuracy",
+      "topic_accuracy",
+      "num_attempts",
+      "avg_response_time",
+      "completion_rate",
+      "learning_consistency",
+      "recent_improvement",
+      "topic_Food & Dining",
+      "topic_Grammar & Verbs",
+      "topic_Numbers & Time",
+      "topic_Spanish Basics",
+      "topic_Travel & Places",
+      "previous_mastery_Advanced",
+      "previous_mastery_Beginner",
+      "previous_mastery_Intermediate"
+    ],
+    "n_features": 15,
+    "numeric_medians": {
+      "previous_accuracy": 0.72035,
+      "topic_accuracy": 0.72315,
+      "num_attempts": 1.0,
+      "avg_response_time": 15.88,
+      "completion_rate": 0.77365,
+      "learning_consistency": 0.6648,
+      "recent_improvement": 0.04605
+    },
+    "categorical_modes": {
+      "topic": "Grammar & Verbs",
+      "previous_mastery": "Intermediate"
+    },
+    "scaler_means": {
+      "previous_accuracy": 0.703425,
+      "topic_accuracy": 0.701896,
+      "num_attempts": 1.599049,
+      "avg_response_time": 16.487528,
+      "completion_rate": 0.75288,
+      "learning_consistency": 0.64519,
+      "recent_improvement": 0.041892
+    },
+    "scaler_stds": {
+      "previous_accuracy": 0.16522,
+      "topic_accuracy": 0.17862,
+      "num_attempts": 0.766631,
+      "avg_response_time": 7.149928,
+      "completion_rate": 0.152758,
+      "learning_consistency": 0.188131,
+      "recent_improvement": 0.081581
+    },
+    "unknown_category_policy": "all-zero one-hot block",
+    "missing_value_policy": "numeric -> training median, categorical -> training mode"
+  },
+  "hyperparameters": {
+    "Majority-Class Baseline": {
+      "strategy": "majority_class",
+      "majority_class": "Intermediate"
+    },
+    "Multinomial Logistic Regression": {
+      "lr": 0.15,
+      "n_iters": 350,
+      "l2_reg": 0.005,
+      "random_state": 42
+    },
+    "Decision Tree": {
+      "max_depth": 6,
+      "min_samples_split": 4,
+      "min_samples_leaf": 1,
+      "random_state": 42
+    },
+    "Random Forest": {
+      "n_estimators": 25,
+      "max_depth": 7,
+      "min_samples_split": 4,
+      "min_samples_leaf": 1,
+      "max_features": "sqrt",
+      "random_state": 42
+    },
+    "K-Means": {
+      "k": 3,
+      "max_iter": 300,
+      "tol": 1e-06,
+      "n_init": 5,
+      "init": "k-means++",
+      "random_state": 42
+    }
+  },
+  "training_data_metadata": {
+    "data_file": "student_performance.csv",
+    "data_source": "synthetic",
+    "label_source": "synthetic_formula_of_input_features",
+    "target_col": "target_mastery",
+    "total_samples": 1800,
+    "train_samples": 1262,
+    "validation_samples": 269,
+    "test_samples": 269,
+    "split_strategy": "Stratified 70% Train / 15% Validation / 15% Final Test (seed=42)",
+    "synthetic_data_disclaimer": "All training, validation, and final test metrics are computed on the synthetic bootstrap dataset whose target labels are derived from a formula of the input features (plus 2% random label noise). These scores are artificially optimistic and do NOT represent real-world learner accuracy.",
+    "future_real_data_note": "Pass --data-path and --target-col (e.g. independent_assessment_mastery) when sufficient real student records with independent post-practice assessments exist."
+  },
+  "validation_results": {
+    "Majority-Class Baseline": {
+      "accuracy": 0.4349,
+      "balanced_accuracy": 0.3333,
+      "macro_f1": 0.2021,
+      "weighted_f1": 0.2637,
+      "macro_precision": 0.145,
+      "macro_recall": 0.3333,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.4349,
+          "recall": 1.0,
+          "f1-score": 0.6062,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          78,
+          0
+        ],
+        [
+          0,
+          117,
+          0
+        ],
+        [
+          0,
+          74,
+          0
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.4349,
+          "recall": 1.0,
+          "f1-score": 0.6062,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 74
+        },
+        "accuracy": 0.4349,
+        "balanced_accuracy": 0.3333,
+        "macro avg": {
+          "precision": 0.145,
+          "recall": 0.3333,
+          "f1-score": 0.2021,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.1892,
+          "recall": 0.4349,
+          "f1-score": 0.2637,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Multinomial Logistic Regression": {
+      "accuracy": 0.9145,
+      "balanced_accuracy": 0.9108,
+      "macro_f1": 0.9158,
+      "weighted_f1": 0.9143,
+      "macro_precision": 0.9228,
+      "macro_recall": 0.9108,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.9296,
+          "recall": 0.8462,
+          "f1-score": 0.8859,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.88,
+          "recall": 0.9402,
+          "f1-score": 0.9091,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9589,
+          "recall": 0.9459,
+          "f1-score": 0.9524,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          66,
+          11,
+          1
+        ],
+        [
+          5,
+          110,
+          2
+        ],
+        [
+          0,
+          4,
+          70
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9296,
+          "recall": 0.8462,
+          "f1-score": 0.8859,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.88,
+          "recall": 0.9402,
+          "f1-score": 0.9091,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9589,
+          "recall": 0.9459,
+          "f1-score": 0.9524,
+          "support": 74
+        },
+        "accuracy": 0.9145,
+        "balanced_accuracy": 0.9108,
+        "macro avg": {
+          "precision": 0.9228,
+          "recall": 0.9108,
+          "f1-score": 0.9158,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.9161,
+          "recall": 0.9145,
+          "f1-score": 0.9143,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Decision Tree": {
+      "accuracy": 0.9145,
+      "balanced_accuracy": 0.9129,
+      "macro_f1": 0.9161,
+      "weighted_f1": 0.9147,
+      "macro_precision": 0.92,
+      "macro_recall": 0.9129,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.9103,
+          "recall": 0.9103,
+          "f1-score": 0.9103,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8926,
+          "recall": 0.9231,
+          "f1-score": 0.9076,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9571,
+          "recall": 0.9054,
+          "f1-score": 0.9306,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          71,
+          6,
+          1
+        ],
+        [
+          7,
+          108,
+          2
+        ],
+        [
+          0,
+          7,
+          67
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9103,
+          "recall": 0.9103,
+          "f1-score": 0.9103,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8926,
+          "recall": 0.9231,
+          "f1-score": 0.9076,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9571,
+          "recall": 0.9054,
+          "f1-score": 0.9306,
+          "support": 74
+        },
+        "accuracy": 0.9145,
+        "balanced_accuracy": 0.9129,
+        "macro avg": {
+          "precision": 0.92,
+          "recall": 0.9129,
+          "f1-score": 0.9161,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.9155,
+          "recall": 0.9145,
+          "f1-score": 0.9147,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Random Forest": {
+      "accuracy": 0.9294,
+      "balanced_accuracy": 0.9229,
+      "macro_f1": 0.9303,
+      "weighted_f1": 0.9295,
+      "macro_precision": 0.9403,
+      "macro_recall": 0.9229,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.9459,
+          "recall": 0.8974,
+          "f1-score": 0.9211,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8898,
+          "recall": 0.9658,
+          "f1-score": 0.9262,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9853,
+          "recall": 0.9054,
+          "f1-score": 0.9437,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          70,
+          7,
+          1
+        ],
+        [
+          4,
+          113,
+          0
+        ],
+        [
+          0,
+          7,
+          67
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9459,
+          "recall": 0.8974,
+          "f1-score": 0.9211,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8898,
+          "recall": 0.9658,
+          "f1-score": 0.9262,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9853,
+          "recall": 0.9054,
+          "f1-score": 0.9437,
+          "support": 74
+        },
+        "accuracy": 0.9294,
+        "balanced_accuracy": 0.9229,
+        "macro avg": {
+          "precision": 0.9403,
+          "recall": 0.9229,
+          "f1-score": 0.9303,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.9323,
+          "recall": 0.9294,
+          "f1-score": 0.9295,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    }
+  },
+  "final_test_results": {
+    "Majority-Class Baseline": {
+      "accuracy": 0.4349,
+      "balanced_accuracy": 0.3333,
+      "macro_f1": 0.2021,
+      "weighted_f1": 0.2637,
+      "macro_precision": 0.145,
+      "macro_recall": 0.3333,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.4349,
+          "recall": 1.0,
+          "f1-score": 0.6062,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          0,
+          78,
+          0
+        ],
+        [
+          0,
+          117,
+          0
+        ],
+        [
+          0,
+          74,
+          0
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.4349,
+          "recall": 1.0,
+          "f1-score": 0.6062,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 74
+        },
+        "accuracy": 0.4349,
+        "balanced_accuracy": 0.3333,
+        "macro avg": {
+          "precision": 0.145,
+          "recall": 0.3333,
+          "f1-score": 0.2021,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.1892,
+          "recall": 0.4349,
+          "f1-score": 0.2637,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Multinomial Logistic Regression": {
+      "accuracy": 0.9145,
+      "balanced_accuracy": 0.9127,
+      "macro_f1": 0.9156,
+      "weighted_f1": 0.9147,
+      "macro_precision": 0.9189,
+      "macro_recall": 0.9127,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.96,
+          "recall": 0.9231,
+          "f1-score": 0.9412,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8926,
+          "recall": 0.9231,
+          "f1-score": 0.9076,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9041,
+          "recall": 0.8919,
+          "f1-score": 0.898,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          72,
+          5,
+          1
+        ],
+        [
+          3,
+          108,
+          6
+        ],
+        [
+          0,
+          8,
+          66
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.96,
+          "recall": 0.9231,
+          "f1-score": 0.9412,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8926,
+          "recall": 0.9231,
+          "f1-score": 0.9076,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9041,
+          "recall": 0.8919,
+          "f1-score": 0.898,
+          "support": 74
+        },
+        "accuracy": 0.9145,
+        "balanced_accuracy": 0.9127,
+        "macro avg": {
+          "precision": 0.9189,
+          "recall": 0.9127,
+          "f1-score": 0.9156,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.9153,
+          "recall": 0.9145,
+          "f1-score": 0.9147,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Decision Tree": {
+      "accuracy": 0.8364,
+      "balanced_accuracy": 0.8377,
+      "macro_f1": 0.8392,
+      "weighted_f1": 0.8365,
+      "macro_precision": 0.8408,
+      "macro_recall": 0.8377,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.8462,
+          "recall": 0.8462,
+          "f1-score": 0.8462,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8151,
+          "recall": 0.8291,
+          "f1-score": 0.822,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.8611,
+          "recall": 0.8378,
+          "f1-score": 0.8493,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          66,
+          10,
+          2
+        ],
+        [
+          12,
+          97,
+          8
+        ],
+        [
+          0,
+          12,
+          62
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.8462,
+          "recall": 0.8462,
+          "f1-score": 0.8462,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8151,
+          "recall": 0.8291,
+          "f1-score": 0.822,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.8611,
+          "recall": 0.8378,
+          "f1-score": 0.8493,
+          "support": 74
+        },
+        "accuracy": 0.8364,
+        "balanced_accuracy": 0.8377,
+        "macro avg": {
+          "precision": 0.8408,
+          "recall": 0.8377,
+          "f1-score": 0.8392,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.8368,
+          "recall": 0.8364,
+          "f1-score": 0.8365,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    },
+    "Random Forest": {
+      "accuracy": 0.8922,
+      "balanced_accuracy": 0.8915,
+      "macro_f1": 0.8943,
+      "weighted_f1": 0.8923,
+      "macro_precision": 0.8974,
+      "macro_recall": 0.8915,
+      "per_class": {
+        "Beginner": {
+          "precision": 0.9067,
+          "recall": 0.8718,
+          "f1-score": 0.8889,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8678,
+          "recall": 0.8974,
+          "f1-score": 0.8824,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9178,
+          "recall": 0.9054,
+          "f1-score": 0.9116,
+          "support": 74
+        }
+      },
+      "confusion_matrix": [
+        [
+          68,
+          9,
+          1
+        ],
+        [
+          7,
+          105,
+          5
+        ],
+        [
+          0,
+          7,
+          67
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "Beginner",
+        "Intermediate",
+        "Advanced"
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9067,
+          "recall": 0.8718,
+          "f1-score": 0.8889,
+          "support": 78
+        },
+        "Intermediate": {
+          "precision": 0.8678,
+          "recall": 0.8974,
+          "f1-score": 0.8824,
+          "support": 117
+        },
+        "Advanced": {
+          "precision": 0.9178,
+          "recall": 0.9054,
+          "f1-score": 0.9116,
+          "support": 74
+        },
+        "accuracy": 0.8922,
+        "balanced_accuracy": 0.8915,
+        "macro avg": {
+          "precision": 0.8974,
+          "recall": 0.8915,
+          "f1-score": 0.8943,
+          "support": 269
+        },
+        "weighted avg": {
+          "precision": 0.8928,
+          "recall": 0.8922,
+          "f1-score": 0.8923,
+          "support": 269
+        }
+      },
+      "n_samples": 269
+    }
+  },
+  "kmeans_profiles": [
+    {
+      "cluster_id": 0,
+      "train_count": 389,
+      "train_share_pct": 30.8,
+      "centroid_standardized": {
+        "previous_accuracy": 1.0189,
+        "topic_accuracy": 0.9396,
+        "num_attempts": -0.6875,
+        "avg_response_time": -0.9493,
+        "completion_rate": 0.6284,
+        "learning_consistency": 0.8251,
+        "recent_improvement": 0.6007
+      },
+      "centroid_original_scale": {
+        "previous_accuracy": 0.8718,
+        "topic_accuracy": 0.8697,
+        "num_attempts": 1.072,
+        "avg_response_time": 9.7,
+        "completion_rate": 0.8489,
+        "learning_consistency": 0.8004,
+        "recent_improvement": 0.0909
+      },
+      "name": "Rapid Fluent Achievers",
+      "description": "Exploratory centroid profile: mean accuracy 0.87, response time 9.7s, attempts 1.1, consistency 0.80."
+    },
+    {
+      "cluster_id": 1,
+      "train_count": 323,
+      "train_share_pct": 25.6,
+      "centroid_standardized": {
+        "previous_accuracy": -1.2191,
+        "topic_accuracy": -1.1839,
+        "num_attempts": 1.0117,
+        "avg_response_time": 1.1329,
+        "completion_rate": -0.605,
+        "learning_consistency": -0.7253,
+        "recent_improvement": -0.8128
+      },
+      "centroid_original_scale": {
+        "previous_accuracy": 0.502,
+        "topic_accuracy": 0.4904,
+        "num_attempts": 2.3746,
+        "avg_response_time": 24.5877,
+        "completion_rate": 0.6605,
+        "learning_consistency": 0.5087,
+        "recent_improvement": -0.0244
+      },
+      "name": "Foundation-Building Learners",
+      "description": "Exploratory centroid profile: mean accuracy 0.50, response time 24.6s, attempts 2.4, consistency 0.51."
+    },
+    {
+      "cluster_id": 2,
+      "train_count": 550,
+      "train_share_pct": 43.6,
+      "centroid_standardized": {
+        "previous_accuracy": -0.0047,
+        "topic_accuracy": 0.0307,
+        "num_attempts": -0.1079,
+        "avg_response_time": 0.0061,
+        "completion_rate": -0.0891,
+        "learning_consistency": -0.1576,
+        "recent_improvement": 0.0525
+      },
+      "centroid_original_scale": {
+        "previous_accuracy": 0.7027,
+        "topic_accuracy": 0.7074,
+        "num_attempts": 1.5164,
+        "avg_response_time": 16.5311,
+        "completion_rate": 0.7393,
+        "learning_consistency": 0.6155,
+        "recent_improvement": 0.0462
+      },
+      "name": "Steady Methodical Learners",
+      "description": "Exploratory centroid profile: mean accuracy 0.71, response time 16.5s, attempts 1.5, consistency 0.62."
+    }
+  ],
+  "kmeans_naming_rule": {
+    "rule": "rank by mean centroid accuracy; descriptive names only if neighbouring gap >= 0.05",
+    "accuracy_gaps": [
+      0.1657,
+      0.2088
+    ],
+    "centroid_accuracy_gap_met": true,
+    "caveat": "Descriptive names summarize centroid ordering only; check silhouette score before treating clusters as discrete natural learner categories."
+  },
+  "kmeans_separation_assessment": "Silhouette score is 0.2139 (train) / 0.2116 (final test). Values near ~0.21 indicate weak/overlapping cluster separation along a continuous performance spectrum rather than sharply separated discrete categories. Cluster names are exploratory heuristic summaries of centroid ordering only."
+}

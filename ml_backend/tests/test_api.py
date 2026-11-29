@@ -17,6 +17,7 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from main import MLRequestHandler
+from src.predict import get_active_model_config
 
 
 class InProcessHandler(MLRequestHandler):
@@ -61,13 +62,20 @@ class TestMLMicroserviceAPI(unittest.TestCase):
         status, body = self._get_json("/health")
         self.assertEqual(status, 200)
         self.assertEqual(body["status"], "healthy")
-        self.assertEqual(body["primary_model"], "Multinomial Logistic Regression")
+        cfg = get_active_model_config()
+        with open(os.path.join(cfg["models_dir"], "model_metadata.json"), "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        self.assertEqual(body["active_version"], cfg["active_version"])
+        self.assertEqual(body["model_version"], "1.2.0")
+        self.assertEqual(body["primary_model"], meta["best_validation_model"])
+        self.assertEqual(body["data_source"], "synthetic_longitudinal")
         self.assertTrue(all(body["models_loaded"].values()))
 
     def test_analytics_summary_endpoint(self):
         status, body = self._get_json("/analytics/summary")
         self.assertEqual(status, 200)
-        self.assertEqual(body["metadata"]["data_source"], "synthetic_bootstrap")
+        self.assertEqual(body["metadata"]["model_version"], "1.2.0")
+        self.assertEqual(body["metadata"]["data_source"], "synthetic_longitudinal")
         self.assertIn("Multinomial Logistic Regression", body["supervised_comparison"])
         self.assertIn("Decision Tree", body["supervised_comparison"])
         self.assertIn("Random Forest", body["supervised_comparison"])
@@ -76,11 +84,12 @@ class TestMLMicroserviceAPI(unittest.TestCase):
     def test_analytics_dataset_endpoint_pagination_and_filter(self):
         status, body = self._get_json("/analytics/dataset?limit=10&offset=0&topic=Spanish%20Basics")
         self.assertEqual(status, 200)
-        self.assertEqual(body["data_source"], "synthetic_bootstrap")
+        self.assertEqual(body["model_version"], "1.2.0")
+        self.assertEqual(body["data_source"], "synthetic_longitudinal")
         self.assertEqual(len(body["records"]), 10)
         for row in body["records"]:
             self.assertEqual(row["topic"], "Spanish Basics")
-            self.assertEqual(row["data_source"], "synthetic")
+            self.assertEqual(row["data_source"], "synthetic_longitudinal")
 
     def test_predict_high_vs_low_performer(self):
         high_payload = {
@@ -97,6 +106,14 @@ class TestMLMicroserviceAPI(unittest.TestCase):
         }
         status_h, res_h = self._post_json("/predict", high_payload)
         self.assertEqual(status_h, 200)
+        with open(os.path.join(BASE_DIR, "models", "model_metadata.json"), "r", encoding="utf-8") as f:
+            meta = json.load(f)
+        self.assertEqual(res_h["model_used"], meta["best_validation_model"])
+        self.assertEqual(res_h["prediction_pathway"], "trained_model")
+        self.assertIn("class_probabilities", res_h)
+        self.assertIn("prediction_timestamp", res_h)
+        self.assertEqual(res_h["imputed_features"], [])
+        self.assertIn("Multinomial Logistic Regression", res_h["feature_contributions_model"])
         self.assertEqual(res_h["predicted_mastery"], "Advanced")
         self.assertEqual(res_h["cluster_name"], "Rapid Fluent Achievers")
         self.assertIn("Multinomial Logistic Regression", res_h["model_comparison"])
@@ -149,6 +166,108 @@ class TestMLMicroserviceAPI(unittest.TestCase):
         self.assertEqual(recs["engine_type"], "rule_based_application_logic")
         self.assertFalse(recs["is_ml_model"])
         self.assertIn("first completed session", recs["rationale"].lower())
+
+    def test_predict_cold_start_imputes_missing_history_and_reports_metadata(self):
+        # Brand-new learner with only single-session telemetry (no fake history supplied)
+        cold_payload = {
+            "student_id": "new_student_01",
+            "topic": "Unseen Future Topic",
+            "topic_accuracy": 0.85,
+            "num_attempts": 1,
+            "avg_response_time": 11.0,
+            "completion_rate": 1.0,
+        }
+        status, body = self._post_json("/predict", cold_payload)
+        self.assertEqual(status, 200)
+        self.assertEqual(body["prediction_pathway"], "cold_start")
+        self.assertTrue(body["is_cold_start"])
+        self.assertIn("model_version", body)
+        self.assertIn("cluster_profile", body)
+        self.assertIn("previous_accuracy", body["imputed_features"])
+        self.assertIn("learning_consistency", body["imputed_features"])
+        self.assertIn("recent_improvement", body["imputed_features"])
+        self.assertIn("previous_mastery", body["imputed_features"])
+        self.assertIn("topic", body["unknown_categories"])
+        self.assertIn("class_probabilities", body)
+        self.assertIn("prediction_timestamp", body)
+        self.assertAlmostEqual(sum(body["probabilities"].values()), 1.0, places=2)
+
+    def test_invalid_request_and_malformed_json_return_400(self):
+        # Non-numeric value for numeric feature returns 400 Bad Request
+        bad_payload = {
+            "student_id": "bad_req_01",
+            "topic": "Spanish Basics",
+            "topic_accuracy": "not-a-number",
+            "num_attempts": 1,
+        }
+        status, body = self._post_json("/predict", bad_payload)
+        self.assertEqual(status, 400)
+        self.assertIn("error", body)
+
+        # Malformed JSON body returns 400
+        handler = InProcessHandler("POST", "/predict")
+        raw = b"{not-valid-json"
+        handler.headers = {"Content-Length": str(len(raw))}
+        handler.rfile = io.BytesIO(raw)
+        handler.do_POST()
+        self.assertEqual(handler.status_code, 400)
+
+    def test_end_to_end_new_vs_returning_learner_evaluate_session(self):
+        # 1. Brand-new learner (all longitudinal history null/missing)
+        new_learner_payload = {
+            "student_id": "stu_phase2_new",
+            "previous_accuracy": None,
+            "topic_accuracy": 0.80,
+            "num_attempts": 2,
+            "avg_response_time": 11.4,
+            "completion_rate": 1.0,
+            "learning_consistency": None,
+            "recent_improvement": None,
+            "topic": "Spanish Basics",
+            "previous_mastery": None,
+            "is_cold_start": True,
+            "prediction_timestamp": "2026-11-29T18:00:00Z",
+            "topic_history": {"Spanish Basics": 0.80},
+        }
+        s1, b1 = self._post_json("/evaluate-session", new_learner_payload)
+        self.assertEqual(s1, 200)
+        p1 = b1["prediction"]
+        self.assertEqual(p1["model_used"], "Random Forest")
+        self.assertEqual(p1["prediction_pathway"], "cold_start")
+        self.assertTrue(p1["is_cold_start"])
+        self.assertEqual(p1["prediction_timestamp"], "2026-11-29T18:00:00Z")
+        self.assertEqual(
+            set(p1["imputed_features"]),
+            {"previous_accuracy", "learning_consistency", "recent_improvement", "previous_mastery"},
+        )
+        self.assertIn("cluster_profile", p1)
+        self.assertFalse(b1["recommendations"]["is_ml_model"])
+
+        # 2. Returning learner (all 9 features observed)
+        returning_payload = {
+            "student_id": "stu_phase2_ret",
+            "previous_accuracy": 0.90,
+            "topic_accuracy": 0.94,
+            "num_attempts": 1,
+            "avg_response_time": 8.0,
+            "completion_rate": 1.0,
+            "learning_consistency": 0.7143,  # 5/7 active days
+            "recent_improvement": 0.06,
+            "topic": "Grammar & Verbs",
+            "previous_mastery": "Intermediate",
+            "is_cold_start": False,
+            "prediction_timestamp": "2026-11-29T18:05:00Z",
+            "topic_history": {"Spanish Basics": 0.90, "Grammar & Verbs": 0.94},
+        }
+        s2, b2 = self._post_json("/evaluate-session", returning_payload)
+        self.assertEqual(s2, 200)
+        p2 = b2["prediction"]
+        self.assertEqual(p2["model_used"], "Random Forest")
+        self.assertEqual(p2["prediction_pathway"], "trained_model")
+        self.assertFalse(p2["is_cold_start"])
+        self.assertEqual(p2["imputed_features"], [])
+        self.assertEqual(p2["predicted_mastery"], "Advanced")
+        self.assertEqual(p2["cluster_name"], "Rapid Fluent Achievers")
 
 
 if __name__ == "__main__":

@@ -18,23 +18,26 @@ export const Header = ({
   const { open } = useExitModal();
 
   return (
-    <header className="lg:pt-[50px] pt-[20px] px-10 flex gap-x-7 items-center justify-between max-w-[1140px] mx-auto w-full">
-      <X
+    <header className="lg:pt-10 pt-5 px-4 sm:px-8 flex gap-x-5 items-center justify-between max-w-[960px] mx-auto w-full">
+      <button
+        type="button"
         onClick={open}
-        className="text-slate-500 hover:opacity-75 transition cursor-pointer"
-      />
-      <Progress value={percentage} />
-      <div className="text-rose-500 flex items-center font-bold">
+        aria-label="Exit lesson"
+        className="p-2 rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 transition-colors"
+      >
+        <X className="h-5 w-5" />
+      </button>
+      <Progress value={percentage} className="h-3 bg-slate-200 [&>div]:bg-emerald-500" />
+      <div className="inline-flex items-center gap-x-1.5 rounded-full border border-rose-200 bg-rose-50 px-3 py-1 text-rose-600 font-extrabold text-sm shrink-0">
         <Image
           src="/heart.svg"
-          height={28}
-          width={28}
-          alt="Heart"
-          className="mr-2"
+          height={20}
+          width={20}
+          alt="Hearts remaining"
         />
         {hasActiveSubscription
-          ? <InfinityIcon className="h-6 w-6 stroke-[3] shrink-0" />
-          : hearts
+          ? <InfinityIcon className="h-5 w-5 stroke-[3] shrink-0" />
+          : <span>{hearts}</span>
         }
       </div>
     </header>

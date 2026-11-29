@@ -1,337 +1,146 @@
 import "dotenv/config";
-import { drizzle } from "drizzle-orm/neon-http";
-import { neon } from "@neondatabase/serverless";
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
 
 import * as schema from "../db/schema";
+import {
+  seedSpanishCurriculum,
+  type CurriculumSeedStore,
+} from "../lib/curriculum-seed";
 
-const sql = neon(process.env.DATABASE_URL!);
-// @ts-ignore
-const db = drizzle(sql, { schema });
+function createDrizzleStore(
+  dbClient: Pick<ReturnType<typeof drizzle<typeof schema>>, "query" | "insert">
+): CurriculumSeedStore {
+  return {
+    async findCourseByTitle(title) {
+      const found = await dbClient.query.courses.findFirst({
+        where: eq(schema.courses.title, title),
+        columns: { id: true, title: true },
+      });
+      return found ?? null;
+    },
+    async insertCourse(data) {
+      const [inserted] = await dbClient
+        .insert(schema.courses)
+        .values(data)
+        .returning({ id: schema.courses.id, title: schema.courses.title });
+      return inserted;
+    },
+    async findUnitsByCourse(courseId) {
+      return dbClient.query.units.findMany({
+        where: eq(schema.units.courseId, courseId),
+        columns: { id: true, courseId: true, title: true, order: true },
+      });
+    },
+    async insertUnit(data) {
+      const [inserted] = await dbClient
+        .insert(schema.units)
+        .values(data)
+        .returning({
+          id: schema.units.id,
+          courseId: schema.units.courseId,
+          title: schema.units.title,
+          order: schema.units.order,
+        });
+      return inserted;
+    },
+    async findLessonsByUnit(unitId) {
+      return dbClient.query.lessons.findMany({
+        where: eq(schema.lessons.unitId, unitId),
+        columns: { id: true, unitId: true, title: true, order: true },
+      });
+    },
+    async insertLesson(data) {
+      const [inserted] = await dbClient
+        .insert(schema.lessons)
+        .values(data)
+        .returning({
+          id: schema.lessons.id,
+          unitId: schema.lessons.unitId,
+          title: schema.lessons.title,
+          order: schema.lessons.order,
+        });
+      return inserted;
+    },
+    async findChallengesByLesson(lessonId) {
+      return dbClient.query.challenges.findMany({
+        where: eq(schema.challenges.lessonId, lessonId),
+        columns: { id: true, lessonId: true, question: true, order: true },
+      });
+    },
+    async insertChallenge(data) {
+      const [inserted] = await dbClient
+        .insert(schema.challenges)
+        .values(data)
+        .returning({
+          id: schema.challenges.id,
+          lessonId: schema.challenges.lessonId,
+          question: schema.challenges.question,
+          order: schema.challenges.order,
+        });
+      return inserted;
+    },
+    async findOptionsByChallenge(challengeId) {
+      return dbClient.query.challengeOptions.findMany({
+        where: eq(schema.challengeOptions.challengeId, challengeId),
+        columns: { id: true, challengeId: true, text: true },
+      });
+    },
+    async insertOptions(rows) {
+      await dbClient.insert(schema.challengeOptions).values(rows);
+    },
+  };
+}
 
 const main = async () => {
+  const dryRun = process.argv.includes("--dry-run");
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString) {
+    throw new Error("DATABASE_URL environment variable is not set.");
+  }
+
+  const pool = new Pool({ connectionString });
+  const db = drizzle(pool, { schema });
+
   try {
-    console.log("Seeding database");
+    console.log(
+      dryRun
+        ? "[DRY-RUN] Inspecting Spanish curriculum state (NO database writes will occur)..."
+        : "[SEED] Running non-destructive, idempotent Spanish curriculum seed inside transaction..."
+    );
 
-    // Delete all existing data
-    await Promise.all([
-      db.delete(schema.userProgress),
-      db.delete(schema.challenges),
-      db.delete(schema.units),
-      db.delete(schema.lessons),
-      db.delete(schema.courses),
-      db.delete(schema.challengeOptions),
-      db.delete(schema.userSubscription),
-    ]);
+    const summary = dryRun
+      ? await seedSpanishCurriculum(createDrizzleStore(db), { dryRun: true })
+      : await db.transaction(async (tx) => {
+          return seedSpanishCurriculum(createDrizzleStore(tx), { dryRun: false });
+        });
 
-    // Insert courses
-    const courses = await db
-      .insert(schema.courses)
-      .values([
-        { title: "Spanish", imageSrc: "/es.svg" },
-      ])
-      .returning();
+    console.log("Summary:", JSON.stringify({
+      dryRun: summary.dryRun,
+      destructiveOperationsExecuted: summary.destructiveOperationsExecuted,
+      courses: summary.courses,
+      units: summary.units,
+      lessons: summary.lessons,
+      challenges: summary.challenges,
+      challengeOptions: summary.challengeOptions,
+    }, null, 2));
 
-    // For each course, insert units
-    for (const course of courses) {
-      const units = await db
-        .insert(schema.units)
-        .values([
-          {
-            courseId: course.id,
-            title: "Spanish Basics",
-            description: `Learn foundational ${course.title} vocabulary and phrases`,
-            order: 1,
-          },
-          {
-            courseId: course.id,
-            title: "Grammar & Verbs",
-            description: `Practice intermediate ${course.title} grammar and verbs`,
-            order: 2,
-          },
-        ])
-        .returning();
-
-      // For each unit, insert lessons
-      for (const unit of units) {
-        const lessons = await db
-          .insert(schema.lessons)
-          .values([
-            { unitId: unit.id, title: "Nouns", order: 1 },
-            { unitId: unit.id, title: "Verbs", order: 2 },
-            { unitId: unit.id, title: "Adjectives", order: 3 },
-            { unitId: unit.id, title: "Phrases", order: 4 },
-            { unitId: unit.id, title: "Sentences", order: 5 },
-          ])
-          .returning();
-
-        // For each lesson, insert challenges
-        for (const lesson of lessons) {
-          const challenges = await db
-            .insert(schema.challenges)
-            .values([
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the man"?',
-                order: 1,
-              },
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the woman"?',
-                order: 2,
-              },
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the boy"?',
-                order: 3,
-              },
-              {
-                lessonId: lesson.id,
-                type: "ASSIST",
-                question: '"the man"',
-                order: 4,
-              },
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the zombie"?',
-                order: 5,
-              },
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the robot"?',
-                order: 6,
-              },
-              {
-                lessonId: lesson.id,
-                type: "SELECT",
-                question: 'Which one of these is "the girl"?',
-                order: 7,
-              },
-              {
-                lessonId: lesson.id,
-                type: "ASSIST",
-                question: '"the zombie"',
-                order: 8,
-              },
-            ])
-            .returning();
-
-          // For each challenge, insert challenge options
-          for (const challenge of challenges) {
-            if (challenge.order === 1) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el hombre",
-                  imageSrc: "/man.svg",
-                  audioSrc: "/es_man.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "la mujer",
-                  imageSrc: "/woman.svg",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el chico",
-                  imageSrc: "/boy.svg",
-                  audioSrc: "/es_boy.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 2) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "la mujer",
-                  imageSrc: "/woman.svg",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el chico",
-                  imageSrc: "/boy.svg",
-                  audioSrc: "/es_boy.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el hombre",
-                  imageSrc: "/man.svg",
-                  audioSrc: "/es_man.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 3) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "la mujer",
-                  imageSrc: "/woman.svg",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el hombre",
-                  imageSrc: "/man.svg",
-                  audioSrc: "/es_man.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el chico",
-                  imageSrc: "/boy.svg",
-                  audioSrc: "/es_boy.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 4) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "la mujer",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el hombre",
-                  audioSrc: "/es_man.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el chico",
-                  audioSrc: "/es_boy.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 5) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el hombre",
-                  imageSrc: "/man.svg",
-                  audioSrc: "/es_man.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "la mujer",
-                  imageSrc: "/woman.svg",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el zombie",
-                  imageSrc: "/zombie.svg",
-                  audioSrc: "/es_zombie.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 6) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el robot",
-                  imageSrc: "/robot.svg",
-                  audioSrc: "/es_robot.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el zombie",
-                  imageSrc: "/zombie.svg",
-                  audioSrc: "/es_zombie.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el chico",
-                  imageSrc: "/boy.svg",
-                  audioSrc: "/es_boy.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 7) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "la nina",
-                  imageSrc: "/girl.svg",
-                  audioSrc: "/es_girl.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el zombie",
-                  imageSrc: "/zombie.svg",
-                  audioSrc: "/es_zombie.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el hombre",
-                  imageSrc: "/man.svg",
-                  audioSrc: "/es_man.mp3",
-                },
-              ]);
-            }
-
-            if (challenge.order === 8) {
-              await db.insert(schema.challengeOptions).values([
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "la mujer",
-                  audioSrc: "/es_woman.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: true,
-                  text: "el zombie",
-                  audioSrc: "/es_zombie.mp3",
-                },
-                {
-                  challengeId: challenge.id,
-                  correct: false,
-                  text: "el chico",
-                  audioSrc: "/es_boy.mp3",
-                },
-              ]);
-            }
-          }
-        }
+    if (dryRun) {
+      console.log(`Planned operations (${summary.plannedOperations.length} steps):`);
+      for (const op of summary.plannedOperations) {
+        console.log(`  - ${op}`);
       }
+      console.log("[DRY-RUN] Confirmed: 0 DELETE, 0 TRUNCATE, 0 DROP, and 0 writes executed.");
+    } else {
+      console.log("[OK] Non-destructive curriculum seed committed successfully.");
     }
-    console.log("Database seeded successfully");
-  } catch (error) {
-    console.error(error);
-    throw new Error("Failed to seed database");
+  } finally {
+    await pool.end();
   }
 };
 
-main();
+main().catch((error) => {
+  console.error("Curriculum seeding failed:", error);
+  process.exit(1);
+});

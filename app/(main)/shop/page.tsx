@@ -4,7 +4,13 @@ import { redirect } from "next/navigation";
 import { FeedWrapper } from "@/components/feed-wrapper";
 import { UserProgress } from "@/components/user-progress";
 import { StickyWrapper } from "@/components/sticky-wrapper";
-import { getUserProgress, getUserSubscription, getUserEarnedPremium } from "@/db/queries";
+import {
+  getUserProgress,
+  getUserSubscription,
+  getUserEarnedPremium,
+  getUserLearningSessions,
+} from "@/db/queries";
+import { evaluateMeritPremiumFromSessions } from "@/lib/merit-premium";
 
 import { Items } from "./items";
 import { Quests } from "@/components/quests";
@@ -13,15 +19,18 @@ const ShopPage = async () => {
   const userProgressData = getUserProgress();
   const userSubscriptionData = getUserSubscription();
   const userEarnedPremiumData = getUserEarnedPremium();
+  const sessionsData = getUserLearningSessions();
 
   const [
     userProgress,
     userSubscription,
     earnedPremium,
+    sessions,
   ] = await Promise.all([
     userProgressData,
     userSubscriptionData,
     userEarnedPremiumData,
+    sessionsData,
   ]);
 
   if (!userProgress || !userProgress.activeCourse) {
@@ -29,9 +38,10 @@ const ShopPage = async () => {
   }
 
   const isPro = !!userSubscription?.isActive;
+  const meritEvaluation = evaluateMeritPremiumFromSessions(sessions);
 
   return ( 
-    <div className="flex flex-row-reverse gap-[48px] px-6">
+    <div className="flex flex-col lg:flex-row-reverse gap-8 lg:gap-10">
       <StickyWrapper>
         <UserProgress
           activeCourse={userProgress.activeCourse}
@@ -46,20 +56,22 @@ const ShopPage = async () => {
           <Image
             src="/shop.svg"
             alt="Earn Premium"
-            height={90}
-            width={90}
+            height={72}
+            width={72}
           />
-          <h1 className="text-center font-bold text-neutral-800 text-2xl my-4">
+          <h1 className="text-center font-black text-slate-900 text-2xl mt-4 mb-2">
             Earn Your Premium
           </h1>
-          <p className="text-muted-foreground text-center text-base lg:text-lg mb-6 max-w-md">
-            No credit card or payments required. Unlock unlimited hearts and AI learning features through demonstrated mastery and learning consistency.
+          <p className="text-slate-500 text-center text-sm lg:text-base mb-6 max-w-lg">
+            No credit card required. Unlock unlimited hearts and merit rewards through real Spanish accuracy and weekly consistency.
           </p>
           <Items
             hearts={userProgress.hearts}
             points={userProgress.points}
             hasActiveSubscription={isPro}
+            hasLegacyUnverifiedRow={!!userSubscription?.hasLegacyUnverifiedRow}
             earnedPremium={earnedPremium}
+            meritEvaluation={meritEvaluation}
           />
         </div>
       </FeedWrapper>

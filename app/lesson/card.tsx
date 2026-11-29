@@ -43,48 +43,56 @@ export const Card = ({
 
   return (
     <div
+      role="button"
+      tabIndex={disabled ? -1 : 0}
       onClick={handleClick}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          handleClick();
+        }
+      }}
       className={cn(
-        "h-full border-2 rounded-xl border-b-4 hover:bg-black/5 p-4 lg:p-6 cursor-pointer active:border-b-2",
-        selected && "border-sky-300 bg-sky-100 hover:bg-sky-100",
-        selected && status === "correct" 
-          && "border-green-300 bg-green-100 hover:bg-green-100",
-        selected && status === "wrong" 
-          && "border-rose-300 bg-rose-100 hover:bg-rose-100",
-        disabled && "pointer-events-none hover:bg-white",
-        type === "ASSIST" && "lg:p-3 w-full"
+        "h-full rounded-2xl border-2 border-b-4 bg-white p-4 lg:p-5 cursor-pointer transition-all duration-150 hover:border-slate-300 hover:bg-slate-50/70 active:border-b-2 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
+        selected && "border-sky-400 bg-sky-50 hover:bg-sky-50 shadow-xs",
+        selected && status === "correct"
+          && "border-emerald-400 bg-emerald-50 hover:bg-emerald-50",
+        selected && status === "wrong"
+          && "border-rose-400 bg-rose-50 hover:bg-rose-50",
+        disabled && "pointer-events-none",
+        type === "ASSIST" && "lg:p-4 w-full"
       )}
     >
       {audio}
       {imageSrc && (
         <div
-          className="relative aspect-square mb-4 max-h-[80px] lg:max-h-[150px] w-full"
+          className="relative aspect-square mb-4 max-h-[80px] lg:max-h-[140px] w-full"
         >
-          <Image src={imageSrc} fill alt={text} />
+          <Image src={imageSrc} fill alt={text} className="object-contain" />
         </div>
       )}
       <div className={cn(
-        "flex items-center justify-between",
+        "flex items-center justify-between gap-x-3",
         type === "ASSIST" && "flex-row-reverse",
       )}>
         {type === "ASSIST" && <div />}
         <p className={cn(
-          "text-neutral-600 text-sm lg:text-base",
-          selected && "text-sky-500",
-          selected && status === "correct" 
-            && "text-green-500",
-          selected && status === "wrong" 
-            && "text-rose-500",
+          "text-slate-700 font-bold text-sm lg:text-base",
+          selected && "text-sky-700",
+          selected && status === "correct"
+            && "text-emerald-700",
+          selected && status === "wrong"
+            && "text-rose-700",
         )}>
           {text}
         </p>
         <div className={cn(
-          "lg:w-[30px] lg:h-[30px] w-[20px] h-[20px] border-2 flex items-center justify-center rounded-lg text-neutral-400 lg:text-[15px] text-xs font-semibold",
-          selected && "border-sky-300 text-sky-500",
-          selected && status === "correct" 
-            && "border-green-500 text-green-500",
-          selected && status === "wrong" 
-            && "border-rose-500 text-rose-500",
+          "w-7 h-7 border border-slate-200 bg-slate-50 flex items-center justify-center rounded-lg text-slate-400 text-xs font-extrabold shrink-0",
+          selected && "border-sky-300 bg-white text-sky-600",
+          selected && status === "correct"
+            && "border-emerald-400 bg-white text-emerald-600",
+          selected && status === "wrong"
+            && "border-rose-400 bg-white text-rose-600",
         )}>
           {shortcut}
         </div>

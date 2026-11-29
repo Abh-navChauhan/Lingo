@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { eq, desc } from "drizzle-orm";
+import { and, eq, desc } from "drizzle-orm";
 import { auth } from "@clerk/nextjs/server";
 
 import db from "@/db/drizzle";
@@ -9,10 +9,12 @@ import {
   lessons, 
   units, 
   userProgress,
-  userSubscription,
   userLearningSessions,
+  userQuestionAttempts,
+  independentAssessments,
   userEarnedPremium
 } from "@/db/schema";
+import { evaluateMeritPremiumFromSessions } from "@/lib/merit-premium";
 
 export const getUserProgress = cache(async () => {
   const { userId } = await auth();
@@ -220,34 +222,34 @@ export const getLessonPercentage = cache(async () => {
   return percentage;
 });
 
-// Merit-based 'Earn Your Premium' check (No Stripe dependency)
+// Merit-based 'Earn Your Premium' check (verifies genuine observed session evidence)
 export const getUserSubscription = cache(async () => {
   const { userId } = await auth();
 
   if (!userId) return null;
 
-  const earned = await db.query.userEarnedPremium.findFirst({
-    where: eq(userEarnedPremium.userId, userId),
-  });
+  const [earned, sessions] = await Promise.all([
+    db.query.userEarnedPremium.findFirst({
+      where: eq(userEarnedPremium.userId, userId),
+    }),
+    getUserLearningSessions(),
+  ]);
 
-  if (earned && earned.expiresAt && earned.expiresAt.getTime() > Date.now()) {
-    return {
-      isActive: true,
-      tier: earned.tier,
-      expiresAt: earned.expiresAt,
-      predictedMastery: earned.predictedMastery,
-      unlockedReason: earned.unlockedReason,
-      progressPercentage: earned.progressPercentage,
-    };
-  }
+  const meritEval = evaluateMeritPremiumFromSessions(sessions);
+  const hasUnexpiredClaim = Boolean(
+    earned && earned.isEligible && earned.expiresAt && earned.expiresAt.getTime() > Date.now()
+  );
+  const isActive = hasUnexpiredClaim && meritEval.isEligible;
 
   return {
-    isActive: false,
-    tier: earned?.tier || "FOUNDATION_FREE",
-    expiresAt: earned?.expiresAt || null,
+    isActive,
+    hasLegacyUnverifiedRow: hasUnexpiredClaim && !meritEval.isEligible,
+    tier: isActive ? earned!.tier : meritEval.tier,
+    expiresAt: isActive ? earned!.expiresAt : null,
+    legacyExpiresAt: earned?.expiresAt || null,
     predictedMastery: earned?.predictedMastery || "Beginner",
-    unlockedReason: earned?.unlockedReason || null,
-    progressPercentage: earned?.progressPercentage || 0,
+    unlockedReason: meritEval.explanation,
+    progressPercentage: meritEval.progressPercentage,
   };
 });
 
@@ -273,6 +275,42 @@ export const getUserLearningSessions = cache(async () => {
   });
 
   return sessions;
+});
+
+export const getUserQuestionAttempts = cache(async (sessionId?: number) => {
+  const { userId } = await auth();
+  if (!userId) return [];
+
+  const whereClause = sessionId
+    ? and(
+        eq(userQuestionAttempts.userId, userId),
+        eq(userQuestionAttempts.sessionId, sessionId)
+      )
+    : eq(userQuestionAttempts.userId, userId);
+
+  return db.query.userQuestionAttempts.findMany({
+    where: whereClause,
+    orderBy: [desc(userQuestionAttempts.answeredAt)],
+    limit: 200,
+  });
+});
+
+export const getUserIndependentAssessments = cache(async () => {
+  const { userId } = await auth();
+  if (!userId) return [];
+
+  return db.query.independentAssessments.findMany({
+    where: eq(independentAssessments.userId, userId),
+    orderBy: [desc(independentAssessments.assessedAt)],
+    limit: 50,
+  });
+});
+
+export const getAllIndependentAssessmentsForAdmin = cache(async (limit = 100) => {
+  return db.query.independentAssessments.findMany({
+    orderBy: [desc(independentAssessments.assessedAt)],
+    limit,
+  });
 });
 
 export const getAllRealLearningSessionsForAdmin = cache(async (limit = 100) => {

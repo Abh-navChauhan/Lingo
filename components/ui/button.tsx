@@ -5,23 +5,23 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-bold ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 uppercase tracking-wide",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-bold ring-offset-background transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 tracking-wide",
   {
     variants: {
       variant: {
-        locked: "bg-neutral-200 text-primary-foreground hover:bg-neutral-200/90 border-neutral-400 border-b-4 active:border-b-0",
-        default: "bg-white text-black border-slate-200 border-2 border-b-4 active:border-b-2 hover:bg-slate-100 text-slate-500",
-        primary: "bg-sky-400 text-primary-foreground hover:bg-sky-400/90 border-sky-500 border-b-4 active:border-b-0",
-        primaryOutline: "bg-white text-sky-500 hover:bg-slate-100",
-        secondary: "bg-green-500 text-primary-foreground hover:bg-green-500/90 border-green-600 border-b-4 active:border-b-0",
-        secondaryOutline: "bg-white text-green-500 hover:bg-slate-100",
-        danger: "bg-rose-500 text-primary-foreground hover:bg-rose-500/90 border-rose-600 border-b-4 active:border-b-0",
-        dangerOutline: "bg-white text-rose-500 hover:bg-slate-100",
-        super: "bg-indigo-500 text-primary-foreground hover:bg-indigo-500/90 border-indigo-600 border-b-4 active:border-b-0",
-        superOutline: "bg-white text-indigo-500 hover:bg-slate-100",
-        ghost: "bg-transparent text-slate-500 border-transparent border-0 hover:bg-slate-100",
-        sidebar: "bg-transparent text-slate-500 border-2 border-transparent hover:bg-slate-100 transition-none",
-        sidebarOutline: "bg-sky-500/15 text-sky-500 border-sky-300 border-2 hover:bg-sky-500/20 transition-none"
+        locked: "bg-slate-200 text-slate-500 hover:bg-slate-200/90 border-slate-300 border-b-4",
+        default: "bg-white text-slate-700 border-slate-200 border border-b-2 hover:bg-slate-50 active:translate-y-[1px] shadow-xs",
+        primary: "bg-sky-500 text-white hover:bg-sky-600 border-sky-600 border-b-4 active:border-b-2 active:translate-y-[1px]",
+        primaryOutline: "bg-white text-sky-600 border border-sky-200 hover:bg-sky-50",
+        secondary: "bg-emerald-600 text-white hover:bg-emerald-700 border-emerald-700 border-b-4 active:border-b-2 active:translate-y-[1px]",
+        secondaryOutline: "bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50",
+        danger: "bg-rose-500 text-white hover:bg-rose-600 border-rose-600 border-b-4 active:border-b-2 active:translate-y-[1px]",
+        dangerOutline: "bg-white text-rose-600 border border-rose-200 hover:bg-rose-50",
+        super: "bg-indigo-600 text-white hover:bg-indigo-700 border-indigo-700 border-b-4 active:border-b-2 active:translate-y-[1px]",
+        superOutline: "bg-white text-indigo-600 border border-indigo-200 hover:bg-indigo-50",
+        ghost: "bg-transparent text-slate-600 border-transparent border-0 hover:bg-slate-100 hover:text-slate-900",
+        sidebar: "bg-transparent text-slate-600 border border-transparent hover:bg-slate-100/90 hover:text-slate-900",
+        sidebarOutline: "bg-emerald-50 text-emerald-700 border-emerald-200 border hover:bg-emerald-100/70 font-extrabold shadow-xs"
       },
       size: {
         default: "h-11 px-4 py-2",

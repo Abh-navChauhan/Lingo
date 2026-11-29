@@ -5,16 +5,25 @@ import Image from "next/image";
 import Link from "next/link";
 import Confetti from "react-confetti";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import { useAudio, useWindowSize, useMount } from "react-use";
 import { Brain, Sparkles, Trophy, ArrowRight, Loader } from "lucide-react";
 
 import { reduceHearts } from "@/actions/user-progress";
 import { useHeartsModal } from "@/store/use-hearts-modal";
-import { challengeOptions, challenges, userSubscription } from "@/db/schema";
+import { challengeOptions, challenges } from "@/db/schema";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
 import { recordLearningSession } from "@/actions/learning-session";
+import type { QuestionAttemptInput } from "@/lib/ml-features";
+import { formatQuizModelLabel } from "@/lib/ml-analytics-display.mjs";
+import {
+  classifyChallengeDifficulty,
+  selectNextAdaptiveChallenge,
+  updateDifficultyAfterAnswer,
+  type DifficultyState,
+  type DifficultyTier,
+} from "@/lib/adaptive-engine";
 
 import { Header } from "./header";
 import { Footer } from "./footer";
@@ -23,18 +32,51 @@ import { ResultCard } from "./result-card";
 import { QuestionBubble } from "./question-bubble";
 import { Button } from "@/components/ui/button";
 
+type LessonChallengeItem = typeof challenges.$inferSelect & {
+  completed: boolean;
+  challengeOptions: typeof challengeOptions.$inferSelect[];
+};
+
 type Props = {
   initialPercentage: number;
   initialHearts: number;
   initialLessonId: number;
-  initialLessonChallenges: (typeof challenges.$inferSelect & {
-    completed: boolean;
-    challengeOptions: typeof challengeOptions.$inferSelect[];
-  })[];
-  userSubscription: typeof userSubscription.$inferSelect & {
+  initialLessonChallenges: LessonChallengeItem[];
+  userSubscription: {
     isActive: boolean;
   } | null;
+  initialDifficulty?: DifficultyTier;
+  initialDifficultyReason?: string;
+  dueChallengeIds?: number[];
+  masteredChallengeIds?: number[];
+  isRevisionMode?: boolean;
 };
+
+function buildInitialSessionPool(
+  allChallenges: LessonChallengeItem[],
+  initialPercentage: number,
+  isRevisionMode: boolean,
+  dueChallengeIds: number[],
+  masteredChallengeIds: number[]
+): LessonChallengeItem[] {
+  if (initialPercentage < 100) {
+    const uncompleted = allChallenges.filter((challenge) => !challenge.completed);
+    return uncompleted.length > 0 ? uncompleted : allChallenges;
+  }
+
+  if (isRevisionMode) {
+    const dueSet = new Set(dueChallengeIds);
+    const masteredSet = new Set(masteredChallengeIds);
+    const prioritized = allChallenges.filter(
+      (challenge) => dueSet.has(challenge.id) || !masteredSet.has(challenge.id)
+    );
+    if (prioritized.length > 0) {
+      return prioritized;
+    }
+  }
+
+  return allChallenges;
+}
 
 export const Quiz = ({
   initialPercentage,
@@ -42,12 +84,17 @@ export const Quiz = ({
   initialLessonId,
   initialLessonChallenges,
   userSubscription,
+  initialDifficulty = "Easy",
+  initialDifficultyReason = "Starting gently at Easy difficulty.",
+  dueChallengeIds = [],
+  masteredChallengeIds = [],
+  isRevisionMode = false,
 }: Props) => {
   const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
 
   useMount(() => {
-    if (initialPercentage === 100) {
+    if (initialPercentage === 100 && !isRevisionMode) {
       openPracticeModal();
     }
   });
@@ -66,16 +113,59 @@ export const Quiz = ({
     return initialPercentage === 100 ? 0 : initialPercentage;
   });
   const [challengesList] = useState(initialLessonChallenges);
-  const [activeIndex, setActiveIndex] = useState(() => {
-    const uncompletedIndex = challengesList.findIndex((challenge) => !challenge.completed);
-    return uncompletedIndex === -1 ? 0 : uncompletedIndex;
-  });
+  const [sessionPool] = useState<LessonChallengeItem[]>(() =>
+    buildInitialSessionPool(
+      initialLessonChallenges,
+      initialPercentage,
+      isRevisionMode,
+      dueChallengeIds,
+      masteredChallengeIds
+    )
+  );
+  const [difficultyState, setDifficultyState] = useState<DifficultyState>(() => ({
+    difficulty: initialDifficulty,
+    consecutiveCorrect: 0,
+    consecutiveMistakes: 0,
+    recentAnswers: [],
+    reason: initialDifficultyReason,
+  }));
+  const [initialAdaptivePick] = useState(() =>
+    selectNextAdaptiveChallenge(
+      sessionPool,
+      initialDifficulty,
+      dueChallengeIds,
+      masteredChallengeIds
+    )
+  );
+  const [remainingChallengeIds, setRemainingChallengeIds] = useState<number[]>(() =>
+    sessionPool.map((challenge) => challenge.id)
+  );
+  const [currentChallengeId, setCurrentChallengeId] = useState<number | null>(
+    () => initialAdaptivePick.challenge?.id ?? null
+  );
+  const [isRevisionSelection, setIsRevisionSelection] = useState<boolean>(
+    () => initialAdaptivePick.isRevisionItem
+  );
 
   const [selectedOption, setSelectedOption] = useState<number>();
   const [status, setStatus] = useState<"correct" | "wrong" | "none">("none");
 
   // Telemetry tracking for Statistical Machine Learning analysis
+  const [sessionKey] = useState<string>(() =>
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
+  );
   const [sessionStartTime] = useState<number>(() => Date.now());
+  const questionStartRef = useRef<number>(Date.now());
+  const challengeStartRef = useRef<number>(Date.now());
+  const latestOutcomeRef = useRef<{
+    challengeId: number;
+    isFirstTryCorrect: boolean;
+    responseTimeMs: number;
+  } | null>(null);
+  const [questionAttemptsLog, setQuestionAttemptsLog] = useState<QuestionAttemptInput[]>([]);
+  const [challengeAttemptCounts, setChallengeAttemptCounts] = useState<Record<number, number>>({});
   const [attemptCount, setAttemptCount] = useState<number>(1);
   const [correctChallengesCount, setCorrectChallengesCount] = useState<number>(0);
   const [mistakeChallengeIds, setMistakeChallengeIds] = useState<number[]>([]);
@@ -83,8 +173,17 @@ export const Quiz = ({
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
   const [mlResult, setMlResult] = useState<any>(null);
 
-  const challenge = challengesList[activeIndex];
+  const challenge =
+    sessionPool.find((item) => item.id === currentChallengeId) ?? undefined;
   const options = challenge?.challengeOptions ?? [];
+
+  // Reset per-question timers whenever the active challenge changes
+  useEffect(() => {
+    const now = Date.now();
+    questionStartRef.current = now;
+    challengeStartRef.current = now;
+    latestOutcomeRef.current = null;
+  }, [currentChallengeId]);
 
   // When all challenges are finished, trigger real-time ML inference
   useEffect(() => {
@@ -93,19 +192,35 @@ export const Quiz = ({
       setIsAnalyzing(true);
 
       const elapsedSeconds = Math.max(2, Math.round((Date.now() - sessionStartTime) / 1000));
-      const avgResponseTime = challengesList.length > 0 
-        ? Math.round((elapsedSeconds / challengesList.length) * 10) / 10 
-        : 12.0;
-
-      // Accuracy reflects first-attempt success: questions completed without initial mistakes
-      const firstTryCorrect = Math.max(0, challengesList.length - mistakeChallengeIds.length);
+      const uniqueAttemptedIds = Array.from(
+        new Set(questionAttemptsLog.map((attempt) => attempt.challengeId))
+      );
+      const mistakeIds = new Set(
+        questionAttemptsLog
+          .filter((attempt) => !attempt.isCorrect)
+          .map((attempt) => attempt.challengeId)
+      );
+      // Session first-attempt accuracy numerator/denominator only from actual attempts in this session
+      const firstTryCorrectInSession = uniqueAttemptedIds.filter(
+        (id) => !mistakeIds.has(id)
+      ).length;
+      const validMs = questionAttemptsLog
+        .map((a) => a.responseTimeMs)
+        .filter((ms) => Number.isFinite(ms) && ms > 0 && ms <= 300_000);
+      const avgResponseTime =
+        validMs.length > 0
+          ? Number((validMs.reduce((a, b) => a + b, 0) / (validMs.length * 1000)).toFixed(2))
+          : Math.round((elapsedSeconds / Math.max(1, uniqueAttemptedIds.length || challengesList.length)) * 10) / 10;
 
       recordLearningSession({
+        sessionKey,
         lessonId,
         totalChallenges: challengesList.length,
-        correctChallenges: firstTryCorrect,
+        attemptedChallenges: uniqueAttemptedIds.length,
+        correctChallenges: firstTryCorrectInSession,
         attempts: attemptCount,
         avgResponseTime,
+        questionAttempts: questionAttemptsLog,
       })
         .then((data) => {
           setMlResult(data);
@@ -116,10 +231,43 @@ export const Quiz = ({
           setIsAnalyzing(false);
         });
     }
-  }, [challenge, hasRecordedSession, lessonId, challengesList.length, mistakeChallengeIds, attemptCount, sessionStartTime]);
+  }, [
+    challenge,
+    hasRecordedSession,
+    sessionKey,
+    lessonId,
+    challengesList.length,
+    mistakeChallengeIds,
+    attemptCount,
+    sessionStartTime,
+    questionAttemptsLog,
+  ]);
 
   const onNext = () => {
-    setActiveIndex((current) => current + 1);
+    if (!challenge) return;
+
+    const signal = latestOutcomeRef.current ?? {
+      challengeId: challenge.id,
+      isFirstTryCorrect: !mistakeChallengeIds.includes(challenge.id),
+      responseTimeMs: Math.max(100, Date.now() - challengeStartRef.current),
+    };
+
+    const nextDifficulty = updateDifficultyAfterAnswer(difficultyState, signal);
+    const nextRemainingIds = remainingChallengeIds.filter((id) => id !== challenge.id);
+    const remainingPool = sessionPool.filter((item) =>
+      nextRemainingIds.includes(item.id)
+    );
+    const nextPick = selectNextAdaptiveChallenge(
+      remainingPool,
+      nextDifficulty.difficulty,
+      dueChallengeIds,
+      masteredChallengeIds
+    );
+
+    setDifficultyState(nextDifficulty);
+    setRemainingChallengeIds(nextRemainingIds);
+    setCurrentChallengeId(nextPick.challenge?.id ?? null);
+    setIsRevisionSelection(nextPick.isRevisionItem);
   };
 
   const onSelect = (id: number) => {
@@ -128,12 +276,14 @@ export const Quiz = ({
   };
 
   const onContinue = () => {
-    if (!selectedOption) return;
+    if (!selectedOption || !challenge) return;
+    const activeChallenge = challenge;
 
     if (status === "wrong") {
       setStatus("none");
       setSelectedOption(undefined);
       setAttemptCount((prev) => prev + 1);
+      questionStartRef.current = Date.now();
       return;
     }
 
@@ -145,23 +295,57 @@ export const Quiz = ({
     }
 
     const correctOption = options.find((option) => option.correct);
+    const chosenOption = options.find((option) => option.id === selectedOption);
 
-    if (!correctOption) {
+    if (!correctOption || !chosenOption) {
       return;
     }
 
-    if (correctOption.id === selectedOption) {
+    const responseTimeMs = Math.max(100, Date.now() - questionStartRef.current);
+    const nextAttemptNum = (challengeAttemptCounts[activeChallenge.id] ?? 0) + 1;
+    const isCorrectAttempt = correctOption.id === selectedOption;
+
+    if (isCorrectAttempt) {
       startTransition(() => {
-        upsertChallengeProgress(challenge.id)
+        upsertChallengeProgress(activeChallenge.id)
           .then((response) => {
             if (response?.error === "hearts") {
               openHeartsModal();
               return;
             }
 
+            setChallengeAttemptCounts((prev) => ({
+              ...prev,
+              [activeChallenge.id]: nextAttemptNum,
+            }));
+            setQuestionAttemptsLog((prev) => [
+              ...prev,
+              {
+                challengeId: activeChallenge.id,
+                submittedAnswer: chosenOption.text,
+                isCorrect: true,
+                responseTimeMs,
+                attemptNumber: nextAttemptNum,
+                hintsUsed: 0,
+                answeredAt: new Date().toISOString(),
+              },
+            ]);
+
+            latestOutcomeRef.current = {
+              challengeId: activeChallenge.id,
+              isFirstTryCorrect:
+                nextAttemptNum === 1 && !mistakeChallengeIds.includes(activeChallenge.id),
+              responseTimeMs: Math.max(100, Date.now() - challengeStartRef.current),
+            };
+
+            const progressStep =
+              initialPercentage === 100
+                ? 100 / Math.max(1, sessionPool.length)
+                : 100 / Math.max(1, challengesList.length);
+
             correctControls.play();
             setStatus("correct");
-            setPercentage((prev) => prev + 100 / challengesList.length);
+            setPercentage((prev) => Math.min(100, prev + progressStep));
             setCorrectChallengesCount((prev) => prev + 1);
 
             // This is a practice
@@ -173,17 +357,34 @@ export const Quiz = ({
       });
     } else {
       startTransition(() => {
-        reduceHearts(challenge.id)
+        reduceHearts(activeChallenge.id)
           .then((response) => {
             if (response?.error === "hearts") {
               openHeartsModal();
               return;
             }
 
+            setChallengeAttemptCounts((prev) => ({
+              ...prev,
+              [activeChallenge.id]: nextAttemptNum,
+            }));
+            setQuestionAttemptsLog((prev) => [
+              ...prev,
+              {
+                challengeId: activeChallenge.id,
+                submittedAnswer: chosenOption.text,
+                isCorrect: false,
+                responseTimeMs,
+                attemptNumber: nextAttemptNum,
+                hintsUsed: 0,
+                answeredAt: new Date().toISOString(),
+              },
+            ]);
+
             incorrectControls.play();
             setStatus("wrong");
             setMistakeChallengeIds((prev) => 
-              prev.includes(challenge.id) ? prev : [...prev, challenge.id]
+              prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
             );
 
             if (!response?.error) {
@@ -248,7 +449,7 @@ export const Quiz = ({
                     Statistical ML Evaluation
                   </h3>
                   <p className="text-[11px] text-neutral-500">
-                    {mlResult?.modelUsed || "Multinomial Logistic Regression + K-Means"}
+                    {formatQuizModelLabel(mlResult?.modelUsed, mlResult?.modelVersion)}
                   </p>
                 </div>
               </div>
@@ -263,7 +464,7 @@ export const Quiz = ({
                 </span>
               ) : (
                 <span className="bg-amber-100 text-amber-800 font-extrabold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  ML Offline
+                  Rule-Based Fallback
                 </span>
               )}
             </div>
@@ -271,45 +472,60 @@ export const Quiz = ({
             {isAnalyzing ? (
               <div className="py-4 text-center text-xs text-neutral-500 flex flex-col items-center gap-y-2">
                 <Loader className="h-6 w-6 animate-spin text-indigo-600" />
-                <span>Running handwritten Multinomial Logistic Regression &amp; K-Means...</span>
+                <span>Computing real session features &amp; running Random Forest + K-Means...</span>
               </div>
             ) : mlResult?.mlServiceStatus === "connected" ? (
               <div className="flex flex-col gap-y-2.5 text-xs">
-                <div className="grid grid-cols-2 gap-2 text-neutral-700 bg-white p-3 rounded-2xl border">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-neutral-700 bg-white p-3 rounded-2xl border">
                   <div>
                     <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
-                      Predicted Mastery
+                      {mlResult.isColdStart || (mlResult.completedSessionsCount ?? 0) < 3
+                        ? "Provisional Learning Estimate"
+                        : "Experimental Learning Estimate"}
                     </span>
                     <p className="text-sm font-black text-indigo-700">
-                      {mlResult.predictedMastery} ({mlResult.confidence}% conf.)
+                      {mlResult.predictedMastery}
+                    </p>
+                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                      Session accuracy: {mlResult.accuracyPct}% (
+                      {mlResult.sessionAttemptedChallenges ?? challengesList.length} attempted)
                     </p>
                   </div>
                   <div>
                     <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
-                      K-Means Cluster
+                      Exploratory Study Pattern
                     </span>
-                    <p className="text-sm font-black text-purple-700 truncate">
-                      {mlResult.clusterLabel}
-                    </p>
+                    {mlResult.studentClusterVisible ? (
+                      <>
+                        <p className="text-sm font-black text-purple-700 truncate">
+                          {mlResult.clusterLabel}
+                        </p>
+                        <p className="text-[10px] text-neutral-500 mt-0.5">
+                          Exploratory summary only (not a fixed learner identity).
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm font-bold text-neutral-600">
+                          Needs More History
+                        </p>
+                        <p className="text-[10px] text-neutral-500 mt-0.5">
+                          Complete 3+ lessons with full history before pattern grouping appears.
+                        </p>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                {/* Softmax Probability Breakdown */}
-                {mlResult.probabilities && (
-                  <div className="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border">
-                    {(["Beginner", "Intermediate", "Advanced"] as const).map((cls) => {
-                      const pct = Math.round((mlResult.probabilities[cls] ?? 0) * 100);
-                      return (
-                        <div key={cls} className="text-center">
-                          <span className="text-[10px] font-bold text-neutral-400 uppercase block">
-                            {cls}
-                          </span>
-                          <span className="text-xs font-black text-neutral-800">{pct}%</span>
-                        </div>
-                      );
-                    })}
+                {mlResult.imputedFeatures && mlResult.imputedFeatures.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 text-[11px] text-amber-900">
+                    <strong>Early Estimate Notice:</strong> More completed sessions across multiple days are needed for a stable learning estimate. Missing prior history was not fabricated.
                   </div>
                 )}
+
+                <p className="text-[10px] text-neutral-500 leading-relaxed">
+                  Experimental learning estimate generated from a synthetic-trained model and uncalibrated outputs. It does not confirm real-world proficiency or mastery confidence.
+                </p>
 
                 {/* Rule-Based Adaptive Recommendation */}
                 {mlResult.recommendations && (
@@ -374,9 +590,16 @@ export const Quiz = ({
   const title = challenge.type === "ASSIST" 
     ? "Select the correct meaning"
     : challenge.question;
+  const questionDifficulty = classifyChallengeDifficulty(challenge);
+  const difficultyBadgeStyle =
+    difficultyState.difficulty === "Hard"
+      ? "bg-indigo-100 text-indigo-800 border-indigo-200"
+      : difficultyState.difficulty === "Medium"
+      ? "bg-sky-100 text-sky-800 border-sky-200"
+      : "bg-emerald-100 text-emerald-800 border-emerald-200";
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
       {incorrectAudio}
       {correctAudio}
       <Header
@@ -384,25 +607,47 @@ export const Quiz = ({
         percentage={percentage}
         hasActiveSubscription={!!userSubscription?.isActive}
       />
-      <div className="flex-1">
-        <div className="h-full flex items-center justify-center">
-          <div className="lg:min-h-[350px] lg:w-[600px] w-full px-6 lg:px-0 flex flex-col gap-y-12">
-            <h1 className="text-lg lg:text-3xl text-center lg:text-start font-bold text-neutral-700">
-              {title}
-            </h1>
-            <div>
-              {challenge.type === "ASSIST" && (
-                <QuestionBubble question={challenge.question} />
+      <div className="flex-1 py-6 px-4 flex items-center justify-center">
+        <div
+          key={challenge.id}
+          className="w-full max-w-[660px] rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm flex flex-col gap-y-7 animate-fade-in"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-xs text-slate-700">
+            <div className="flex items-center gap-x-2">
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-extrabold uppercase tracking-wide ${difficultyBadgeStyle}`}
+              >
+                {difficultyState.difficulty} Pace
+              </span>
+              {isRevisionMode || isRevisionSelection ? (
+                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
+                  Smart Review
+                </span>
+              ) : (
+                <span className="text-[11px] font-semibold text-slate-500">
+                  Question: {questionDifficulty}
+                </span>
               )}
-              <Challenge
-                options={options}
-                onSelect={onSelect}
-                status={status}
-                selectedOption={selectedOption}
-                disabled={pending}
-                type={challenge.type}
-              />
             </div>
+            <span className="text-slate-600 font-medium">{difficultyState.reason}</span>
+          </div>
+
+          <h1 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+            {title}
+          </h1>
+
+          <div>
+            {challenge.type === "ASSIST" && (
+              <QuestionBubble question={challenge.question} />
+            )}
+            <Challenge
+              options={options}
+              onSelect={onSelect}
+              status={status}
+              selectedOption={selectedOption}
+              disabled={pending}
+              type={challenge.type}
+            />
           </div>
         </div>
       </div>
@@ -411,6 +656,6 @@ export const Quiz = ({
         status={status}
         onCheck={onContinue}
       />
-    </>
+    </div>
   );
 };

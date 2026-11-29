@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -9,16 +9,29 @@ type Props = {
 
 export const Header = ({ title }: Props) => {
   return (
-    <div className="sticky top-0 bg-white pb-3 lg:pt-[28px] lg:mt-[-28px] flex items-center justify-between border-b-2 mb-5 text-neutral-400 lg:z-50">
+    <div className="sticky top-[58px] lg:top-0 bg-[#F8FAFC]/95 backdrop-blur pb-3 lg:pt-6 lg:mt-[-24px] flex items-center justify-between border-b border-slate-200/80 mb-5 z-30">
+      <div className="flex items-center gap-x-2">
+        <Link href="/courses" aria-label="Change course">
+          <Button variant="ghost" size="sm" className="px-2.5 text-slate-500 hover:text-slate-900">
+            <ArrowLeft className="h-4 w-4 stroke-2" />
+          </Button>
+        </Link>
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 leading-none">
+            Active Course
+          </p>
+          <h1 className="font-black text-lg text-slate-800 leading-tight">
+            {title}
+          </h1>
+        </div>
+      </div>
+
       <Link href="/courses">
-        <Button variant="ghost" size="sm">
-          <ArrowLeft className="h-5 w-5 stroke-2 text-neutral-400" />
+        <Button variant="default" size="sm" className="gap-x-1.5 text-xs">
+          <BookOpen className="h-3.5 w-3.5 text-slate-500" />
+          Courses
         </Button>
       </Link>
-      <h1 className="font-bold text-lg">
-        {title}
-      </h1>
-      <div />
     </div>
   );
 };

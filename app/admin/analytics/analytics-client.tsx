@@ -18,6 +18,8 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { resolveAdminAnalyticsDisplay } from "@/lib/ml-analytics-display.mjs";
+
 type TabId =
   | "overview"
   | "confusion"
@@ -154,31 +156,39 @@ export function AdminAnalyticsClient() {
   const realData = payload?.realStudentData;
   const supModels = summary?.supervised_comparison || {};
   const kmeans = summary?.kmeans_clustering;
+  const analyticsDisplay = resolveAdminAnalyticsDisplay(summary);
+  const primaryModelName = analyticsDisplay.primaryModelName;
+  const primaryModelMetrics = analyticsDisplay.primaryModelMetrics;
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      {/* Top Navigation Bar */}
+      {/* Dedicated Instructor Top Navigation Bar (Separated from Student UI) */}
       <header className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-x-3">
-            <div className="p-2 bg-indigo-600 rounded-xl">
+            <div className="p-2 bg-indigo-600 rounded-xl shadow-xs">
               <Brain className="h-5 w-5 text-white" />
             </div>
             <div>
-              <h1 className="text-base font-extrabold tracking-tight">
-                Lingo — Professor &amp; Admin SML Analytics Suite
-              </h1>
+              <div className="flex items-center gap-x-2">
+                <h1 className="text-base font-black tracking-tight">
+                  Lingo Admin ML Studio
+                </h1>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                  {analyticsDisplay.modelVersionLabel}
+                </span>
+              </div>
               <p className="text-[11px] text-slate-400">
-                Handwritten Statistical Machine Learning Lab &bull; Spanish Adaptive Platform
+                Primary: {primaryModelName || "Unselected"} &bull; {analyticsDisplay.datasetSourceLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-x-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             {payload?.mlBackendConnected ? (
               <span className="inline-flex items-center gap-x-1.5 text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-full">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                Python SML Backend Live
+                Python SML Live
               </span>
             ) : (
               <span className="inline-flex items-center gap-x-1.5 text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30 px-3 py-1 rounded-full">
@@ -200,27 +210,28 @@ export function AdminAnalyticsClient() {
               Content CRUD
             </Link>
             <Link
-              href="/intelligence"
-              className="inline-flex items-center gap-x-1 text-xs font-semibold text-indigo-300 hover:text-indigo-200"
+              href="/learn"
+              className="inline-flex items-center gap-x-1 text-xs font-semibold text-indigo-300 hover:text-indigo-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-800/70 transition"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              Student View
+              Student App
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         {/* Academic Provenance & Synthetic Data Disclosure Banner */}
-        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 flex items-start gap-x-3">
+        <div className="bg-indigo-50/80 border border-indigo-200 rounded-2xl p-4 flex items-start gap-x-3">
           <Info className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
           <div className="text-xs text-indigo-950 space-y-1">
             <p className="font-extrabold">
-              Data Separation Notice: Synthetic Bootstrap vs. Real Student Telemetry
+              Dataset Provenance &amp; Evaluation Boundary: {analyticsDisplay.datasetSourceLabel} (
+              {analyticsDisplay.modelVersionLabel})
             </p>
             <p className="text-indigo-900/80 leading-relaxed">
               {summary?.metadata?.synthetic_data_disclaimer ||
-                "Model training, validation, and holdout test metrics are computed on the 1,800-record synthetic bootstrap dataset (stratified 60/20/20 split; test set strictly held out). Real student sessions from PostgreSQL are tracked separately and never mixed silently into synthetic evaluation claims."}
+                "Model training, validation, and holdout test metrics are computed strictly on synthetic data (test set held out). Real student sessions from PostgreSQL are tracked separately and never mixed into synthetic evaluation claims."}
             </p>
           </div>
         </div>
@@ -261,8 +272,17 @@ export function AdminAnalyticsClient() {
         </div>
 
         {loading && (
-          <div className="py-16 text-center text-sm text-slate-500">
-            Loading live SML analytics from Python backend and PostgreSQL...
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[0, 1, 2, 3].map((idx) => (
+                <div key={idx} className="h-28 rounded-2xl bg-white border border-slate-200 p-5 animate-pulse space-y-3">
+                  <div className="h-3 w-28 bg-slate-200 rounded" />
+                  <div className="h-7 w-20 bg-slate-200 rounded" />
+                  <div className="h-3 w-36 bg-slate-100 rounded" />
+                </div>
+              ))}
+            </div>
+            <div className="h-72 rounded-2xl bg-white border border-slate-200 animate-pulse" />
           </div>
         )}
 
@@ -272,7 +292,8 @@ export function AdminAnalyticsClient() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Synthetic Bootstrap Split
+                  {analyticsDisplay.datasetSourceLabel} Split (
+                  {analyticsDisplay.modelVersionLabel})
                 </p>
                 <p className="text-2xl font-black text-slate-900 mt-1">
                   {summary.metadata.total_samples}
@@ -298,14 +319,16 @@ export function AdminAnalyticsClient() {
 
               <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                  Primary Model Holdout Test
+                  Primary Model ({primaryModelName || "Unselected"})
                 </p>
                 <p className="text-2xl font-black text-indigo-700 mt-1">
-                  {((supModels["Multinomial Logistic Regression"]?.accuracy ?? 0) * 100).toFixed(2)}%
+                  {primaryModelMetrics
+                    ? `${(primaryModelMetrics.accuracy * 100).toFixed(2)}%`
+                    : "N/A"}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Macro-F1:{" "}
-                  {supModels["Multinomial Logistic Regression"]?.macro_f1?.toFixed(4)}
+                  Holdout Test &bull; Macro-F1:{" "}
+                  {primaryModelMetrics?.macro_f1?.toFixed(4) ?? "N/A"}
                 </p>
               </div>
 
@@ -322,6 +345,106 @@ export function AdminAnalyticsClient() {
               </div>
             </div>
 
+            {/* Dataset Split & Model Benchmark Visualizations */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Train / Val / Test Proportion Bar */}
+              <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between space-y-4">
+                <div>
+                  <h2 className="text-sm font-extrabold text-slate-900">
+                    Stratified Dataset Split Integrity
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {analyticsDisplay.splitStrategyLabel}
+                  </p>
+                </div>
+
+                {(() => {
+                  const total = Math.max(1, Number(summary.metadata.total_samples) || 1);
+                  const trainPct = Math.round((Number(summary.metadata.train_samples) / total) * 100);
+                  const valPct = Math.round((Number(summary.metadata.validation_samples) / total) * 100);
+                  const testPct = Math.max(0, 100 - trainPct - valPct);
+                  return (
+                    <div className="space-y-3">
+                      <div className="w-full h-4 rounded-full overflow-hidden flex border border-slate-200">
+                        <div className="bg-indigo-600 h-full" style={{ width: `${trainPct}%` }} title={`Train ${trainPct}%`} />
+                        <div className="bg-amber-500 h-full" style={{ width: `${valPct}%` }} title={`Validation ${valPct}%`} />
+                        <div className="bg-emerald-500 h-full" style={{ width: `${testPct}%` }} title={`Holdout Test ${testPct}%`} />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
+                          <p className="text-[10px] font-extrabold uppercase text-indigo-700">Train ({trainPct}%)</p>
+                          <p className="font-black text-slate-900">{summary.metadata.train_samples}</p>
+                        </div>
+                        <div className="rounded-xl bg-amber-50/70 border border-amber-100 p-2.5">
+                          <p className="text-[10px] font-extrabold uppercase text-amber-700">Val ({valPct}%)</p>
+                          <p className="font-black text-slate-900">{summary.metadata.validation_samples}</p>
+                        </div>
+                        <div className="rounded-xl bg-emerald-50/70 border border-emerald-100 p-2.5">
+                          <p className="text-[10px] font-extrabold uppercase text-emerald-700">Test ({testPct}%)</p>
+                          <p className="font-black text-slate-900">{summary.metadata.test_samples}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Visual Model Benchmark Comparison */}
+              <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-extrabold text-slate-900">
+                      Supervised Model Benchmark (Test Accuracy vs. Macro-F1)
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      All models evaluated identically on untouched {summary.metadata.test_samples} holdout records.
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-x-3 text-[11px] font-bold">
+                    <span className="inline-flex items-center gap-x-1 text-indigo-700">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-indigo-600 inline-block" /> Accuracy
+                    </span>
+                    <span className="inline-flex items-center gap-x-1 text-emerald-700">
+                      <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500 inline-block" /> Macro-F1
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  {Object.entries(supModels).map(([name, m]: [string, any]) => {
+                    const accPct = Math.round((m.accuracy ?? 0) * 1000) / 10;
+                    const f1Pct = Math.round((m.macro_f1 ?? 0) * 1000) / 10;
+                    const isPrimary = name === primaryModelName;
+                    return (
+                      <div key={name} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-extrabold text-slate-800 flex items-center gap-x-1.5">
+                            {name}
+                            {isPrimary && (
+                              <span className="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
+                                Primary
+                              </span>
+                            )}
+                          </span>
+                          <span className="font-mono text-[11px] text-slate-600">
+                            Acc {accPct.toFixed(2)}% &bull; F1 {(m.macro_f1 ?? 0).toFixed(4)}
+                          </span>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="h-full bg-indigo-600 rounded-full" style={{ width: `${Math.min(100, accPct)}%` }} />
+                          </div>
+                          <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, f1Pct)}%` }} />
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
             {/* Supervised Models Comparison Table */}
             <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
               <div>
@@ -329,7 +452,11 @@ export function AdminAnalyticsClient() {
                   Supervised Models: Configuration, Validation &amp; Holdout Test Metrics
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Hyperparameters tuned exclusively on the 360-record Validation set; reported on the untouched 360-record Holdout Test set.
+                  Hyperparameters tuned exclusively on the{" "}
+                  {summary.metadata.validation_samples}-record Validation set (
+                  {summary.metadata.selection_metric || "Macro-F1"}); reported on the
+                  untouched {summary.metadata.test_samples}-record Holdout Test set (
+                  {analyticsDisplay.splitStrategyLabel}).
                 </p>
               </div>
 
@@ -351,7 +478,7 @@ export function AdminAnalyticsClient() {
                       <tr key={name} className="hover:bg-slate-50/80">
                         <td className="py-3 px-3 font-extrabold text-slate-900">
                           {name}
-                          {name === "Multinomial Logistic Regression" && (
+                          {name === primaryModelName && (
                             <span className="ml-2 text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">
                               Primary
                             </span>
@@ -578,6 +705,13 @@ export function AdminAnalyticsClient() {
         {/* TAB 4: K-MEANS CLUSTERING */}
         {!loading && activeTab === "kmeans" && kmeans && (
           <div className="space-y-6">
+            <div className="border border-purple-200 bg-purple-50/70 rounded-2xl p-4 flex items-start gap-x-3 text-xs text-purple-950">
+              <Info className="h-4 w-4 text-purple-700 shrink-0 mt-0.5" />
+              <p className="leading-relaxed">
+                <strong>Exploratory Segmentation Caveat:</strong> K-Means (K = 3) profiles summarize behavioral feature centroids in the synthetic longitudinal dataset (Train Silhouette {kmeans?.silhouette_score?.toFixed(4)}, Test Silhouette {kmeans?.test_silhouette_score?.toFixed(4)}). They are never used as ground-truth labels or permanent student diagnoses.
+              </p>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {(kmeans.cluster_profiles || []).map((prof: any) => (
                 <div
@@ -606,36 +740,66 @@ export function AdminAnalyticsClient() {
               ))}
             </div>
 
-            {/* Elbow Analysis */}
-            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-3">
-              <h3 className="font-extrabold text-slate-900 text-sm">
-                K-Means Elbow &amp; Silhouette Analysis (K = 2..5)
-              </h3>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 border-y text-[10px] uppercase font-extrabold text-slate-500">
-                    <tr>
-                      <th className="py-2.5 px-3">K (Clusters)</th>
-                      <th className="py-2.5 px-3">Inertia (WCSS)</th>
-                      <th className="py-2.5 px-3">Silhouette Score</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y">
-                    {(kmeans.elbow_analysis || []).map((row: any) => (
-                      <tr
-                        key={row.k}
-                        className={row.k === 3 ? "bg-purple-50/60 font-bold" : ""}
-                      >
-                        <td className="py-2.5 px-3">
-                          K = {row.k} {row.k === 3 && "(Active Production Model)"}
-                        </td>
-                        <td className="py-2.5 px-3 font-mono">{row.inertia}</td>
-                        <td className="py-2.5 px-3 font-mono">{row.silhouette_score}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            {/* Elbow Analysis Visual + Table */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm space-y-4">
+              <div>
+                <h3 className="font-extrabold text-slate-900 text-sm">
+                  K-Means Elbow &amp; Silhouette Analysis (K = 2..5)
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Visualizes within-cluster sum of squares (Inertia) vs. cluster separation (Silhouette).
+                </p>
               </div>
+              {(() => {
+                const elbowRows: any[] = kmeans.elbow_analysis || [];
+                const maxInertia = Math.max(1, ...elbowRows.map((r) => Number(r.inertia) || 0));
+                return (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {elbowRows.map((row: any) => {
+                      const inertiaPct = Math.round(((Number(row.inertia) || 0) / maxInertia) * 100);
+                      const silPct = Math.max(4, Math.min(100, Math.round((Number(row.silhouette_score) || 0) * 100)));
+                      const activeK = row.k === 3;
+                      return (
+                        <div
+                          key={row.k}
+                          className={`rounded-xl border p-3.5 space-y-2 text-xs ${
+                            activeK
+                              ? "border-purple-300 bg-purple-50/70"
+                              : "border-slate-200 bg-slate-50/60"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-black text-slate-900">K = {row.k}</span>
+                            {activeK && (
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-600 text-white">
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="text-slate-500">Inertia</span>
+                              <span className="font-mono font-bold text-slate-800">{row.inertia}</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-slate-200 rounded-full overflow-hidden">
+                              <div className="h-full bg-slate-600 rounded-full" style={{ width: `${inertiaPct}%` }} />
+                            </div>
+                          </div>
+                          <div className="space-y-1">
+                            <div className="flex justify-between text-[11px]">
+                              <span className="text-slate-500">Silhouette</span>
+                              <span className="font-mono font-bold text-purple-700">{row.silhouette_score}</span>
+                            </div>
+                            <div className="h-1.5 w-full bg-purple-100 rounded-full overflow-hidden">
+                              <div className="h-full bg-purple-600 rounded-full" style={{ width: `${silPct}%` }} />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -653,7 +817,8 @@ export function AdminAnalyticsClient() {
                       : "bg-white text-slate-700 border-slate-200"
                   }`}
                 >
-                  Synthetic Bootstrap Dataset ({summary?.metadata?.total_samples ?? 0})
+                  {analyticsDisplay.datasetSourceLabel} Dataset (
+                  {summary?.metadata?.total_samples ?? 0})
                 </button>
                 <button
                   onClick={() => setDatasetView("real")}
@@ -708,7 +873,7 @@ export function AdminAnalyticsClient() {
                 <div className="flex justify-between items-center text-xs text-slate-500">
                   <span>
                     Showing {synOffset + 1}–{Math.min(synOffset + 12, synTotal)} of {synTotal}{" "}
-                    <strong>synthetic</strong> records
+                    <strong>{analyticsDisplay.datasetSourceLabel.toLowerCase()}</strong> records
                   </span>
                   <div className="flex gap-2">
                     <button
@@ -979,7 +1144,11 @@ export function AdminAnalyticsClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
                       <p className="text-[10px] font-extrabold uppercase text-indigo-600">
-                        Primary Model ({liveResult.prediction.model_used})
+                        Primary Model ({liveResult.prediction.model_used}{" "}
+                        {liveResult.prediction.model_version
+                          ? `v${liveResult.prediction.model_version}`
+                          : "Version unavailable"}
+                        )
                       </p>
                       <p className="text-xl font-black text-indigo-950 mt-1">
                         {liveResult.prediction.predicted_mastery} (
@@ -988,7 +1157,7 @@ export function AdminAnalyticsClient() {
                     </div>
                     <div className="p-4 rounded-xl bg-purple-50 border border-purple-200">
                       <p className="text-[10px] font-extrabold uppercase text-purple-600">
-                        K-Means Behavioral Cluster
+                        K-Means Behavioral Cluster (ID {liveResult.prediction.cluster_id})
                       </p>
                       <p className="text-base font-black text-purple-950 mt-1">
                         {liveResult.prediction.cluster_name}
@@ -996,6 +1165,14 @@ export function AdminAnalyticsClient() {
                       <p className="text-[11px] text-purple-800 mt-0.5">
                         {liveResult.prediction.cluster_description}
                       </p>
+                      {liveResult.prediction.cluster_distances && (
+                        <p className="text-[10px] font-mono text-purple-700 mt-1">
+                          Centroid distances:{" "}
+                          {Object.entries(liveResult.prediction.cluster_distances)
+                            .map(([cid, dist]) => `C${cid}=${dist}`)
+                            .join(" | ")}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -1024,7 +1201,11 @@ export function AdminAnalyticsClient() {
                   {liveResult.prediction.feature_contributions?.length > 0 && (
                     <div className="border rounded-xl p-4 space-y-2">
                       <p className="font-extrabold text-slate-800">
-                        Top Linear Feature Contributions (Logistic Regression)
+                        Auxiliary Explanatory Contributions (Multinomial Logistic Regression)
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Explanatory linear breakdown only; the primary prediction above comes from{" "}
+                        <strong>{liveResult.prediction.model_used}</strong>.
                       </p>
                       <div className="space-y-1.5">
                         {liveResult.prediction.feature_contributions.map((fc: any) => (

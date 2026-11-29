@@ -26,10 +26,18 @@ export const Unit = ({
   activeLesson,
   activeLessonPercentage,
 }: Props) => {
+  const completedInUnit = lessons.filter((lesson) => lesson.completed).length;
+
   return (
     <>
-      <UnitBanner title={title} description={description} />
-      <div className="flex items-center flex-col relative">
+      <UnitBanner
+        order={order}
+        title={title}
+        description={description}
+        completedLessons={completedInUnit}
+        totalLessons={lessons.length}
+      />
+      <div className="flex items-center flex-col relative pt-2 pb-4">
         {lessons.map((lesson, index) => {
           const isCurrent = lesson.id === activeLesson?.id;
           const isLocked = !lesson.completed && !isCurrent;
@@ -38,6 +46,7 @@ export const Unit = ({
             <LessonButton
               key={lesson.id}
               id={lesson.id}
+              title={lesson.title}
               index={index}
               totalCount={lessons.length - 1}
               current={isCurrent}

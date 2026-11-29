@@ -1,11 +1,14 @@
 "use client";
 
+import Image from "next/image";
 import { toast } from "sonner";
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { BookOpen, RefreshCw } from "lucide-react";
 
 import { courses, userProgress } from "@/db/schema";
 import { upsertUserProgress } from "@/actions/user-progress";
+import { Button } from "@/components/ui/button";
 
 import { Card } from "./card";
 
@@ -26,13 +29,55 @@ export const List = ({ courses, activeCourseId }: Props) => {
     }
 
     startTransition(() => {
-      upsertUserProgress(id)  
+      upsertUserProgress(id)
         .catch(() => toast.error("Something went wrong."));
     });
   };
 
+  const onRetry = () => {
+    if (pending) return;
+    startTransition(() => {
+      router.refresh();
+    });
+  };
+
+  if (courses.length === 0) {
+    return (
+      <div className="mt-6 border-2 border-dashed border-neutral-200 rounded-2xl p-8 bg-neutral-50/70 flex flex-col items-center text-center gap-y-4">
+        <div className="relative flex items-center justify-center">
+          <Image
+            src="/mascot.svg"
+            alt="Lingo Mascot"
+            height={72}
+            width={72}
+          />
+          <div className="absolute -bottom-1 -right-2 bg-green-600 text-white p-1.5 rounded-full shadow-sm">
+            <BookOpen className="h-4 w-4" />
+          </div>
+        </div>
+        <div className="space-y-1.5 max-w-md">
+          <h2 className="text-lg font-extrabold text-neutral-800">
+            No Language Courses Available Yet
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            No courses are currently available in the database. Once the Spanish curriculum has been seeded or published by an administrator, your courses will appear here.
+          </p>
+        </div>
+        <Button
+          onClick={onRetry}
+          disabled={pending}
+          variant="primaryOutline"
+          className="gap-x-2"
+        >
+          <RefreshCw className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} />
+          {pending ? "Checking..." : "Check Again"}
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="pt-6 grid grid-cols-2 lg:grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
       {courses.map((course) => (
         <Card
           key={course.id}

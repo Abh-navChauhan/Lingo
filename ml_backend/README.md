@@ -1,167 +1,90 @@
-# Lingo: Statistical Machine Learning (SML) Adaptive Language Platform
+# Lingo — Statistical Machine Learning (SML) Backend
 
-**Academic Project:** Statistical Machine Learning (SML)  
-**System:** Full-Stack Adaptive Language Learning Application with Real-Time ML Behavioral Analytics & Merit-Based Access Control
+**Academic Context:** BTech CSE 2nd Year — Statistical Machine Learning Lab  
+**Primary Language Module:** Spanish  
+**Runtime Policy:** 100% pure Python standard library (`sml_models.py`). `scikit-learn` is never imported in production.
 
 ---
 
-## 1. System Architecture Overview
+## 1. System Architecture
 
-```
-                                      +---------------------------------------------+
-                                      |                STUDENT CLIENT               |
-                                      |    Next.js 14 + React + Tailwind + Clerk    |
-                                      +---------------------------------------------+
-                                                             |
-                           1. Complete Quiz Telemetry        | 4. Fetch Predicted Insights
-                           (Latency, Attempts, Accuracy)     |    & Earned Premium Status
-                                                             v
-+------------------------------------+             +--------------------------------+
-|          NEON POSTGRESQL           |<----------->|      NEXT.JS SERVER ACTIONS    |
-|   - user_learning_sessions         |             |   - recordLearningSession()    |
-|   - user_earned_premium            |             |   - claimEarnedPremium()       |
-|   - user_progress / challenges     |             |   - getLearningSessionHistory()|
-+------------------------------------+             +--------------------------------+
-                                                             |
-                                      2. Forward Raw Features| 3. Return Model Predictions,
-                                         to SML Pipeline     |    Adaptive Recommendation
-                                                             v    & Premium Status
-                                            +---------------------------------+
-                                            |     FASTAPI / PYTHON ML ENGINE  |
-                                            |         (Port 8000)             |
-                                            |   - Preprocessing Pipeline      |
-                                            |   - Logistic Regression Model   |
-                                            |   - K-Means Clustering Engine   |
-                                            |   - Pedagogical Recommender     |
-                                            +---------------------------------+
+```text
+Next.js Frontend / Server Actions
+        |
+        v  (POST /predict, /evaluate-session)
+Python SML Microservice (ml_backend/main.py, Port 8000)
+  ├── predict.py         -> Schema validation, cold-start pathway, live inference
+  ├── sml_models.py      -> Handwritten LR, Decision Tree, Random Forest, K-Means, SMLPipeline
+  ├── recommendations.py -> Deterministic rule-based logic (NOT an ML model)
+  └── premium.py         -> Merit-based eligibility rules
 ```
 
 ---
 
-## 2. Mathematical Formulations (SML Viva Defense)
+## 2. Implemented Handwritten SML Algorithms (Active Version: `v1.2.0`)
 
-### A. Multinomial Logistic Regression (Best Performing Model: 91.94% Test Accuracy)
-Used for classifying student readiness into **Beginner**, **Intermediate**, or **Advanced**.
-
-1. **Softmax Hypothesis Function:**
-   $$P(Y = k \mid X) = \frac{e^{w_k^T X + b_k}}{\sum_{j=1}^{K} e^{w_j^T X + b_j}}$$
-
-2. **Categorical Cross-Entropy Objective with $L_2$ Regularization:**
-   $$J(W) = -\frac{1}{N} \sum_{i=1}^{N} \sum_{k=1}^{K} y_{ik} \ln(\hat{p}_{ik}) + \frac{\lambda}{2} \sum_{k=1}^{K} \|w_k\|_2^2$$
-
-3. **Gradient Descent Update Rule:**
-   $$\nabla_{w_k} J = \frac{1}{N} \sum_{i=1}^{N} (\hat{p}_{ik} - y_{ik}) X_i + \lambda w_k$$
-   $$W^{(t+1)} = W^{(t)} - \eta \nabla_W J$$
-
----
-
-### B. Decision Tree Classifier (Test Accuracy: 87.22%)
-Constructs recursive binary decision boundaries based on feature impurity reduction.
-
-1. **Gini Impurity Metric:**
-   $$\text{Gini}(S) = 1 - \sum_{k=1}^{K} p_k^2$$
-
-2. **Information Gain of Split ($S \to S_L \cup S_R$):**
-   $$\Delta \text{Gini}(S, f, \theta) = \text{Gini}(S) - \left( \frac{|S_L|}{|S|} \text{Gini}(S_L) + \frac{|S_R|}{|S|} \text{Gini}(S_R) \right)$$
-   The split $(f^*, \theta^*)$ maximizing $\Delta \text{Gini}$ is selected at each non-terminal node until $\text{depth} \ge 5$ or $|S| < 6$.
+1. **Random Forest Classifier** (`SMLRandomForestClassifier`) — *Selected Active Model (`models/v1.2.0/best_model.pkl` via highest Validation Macro-F1 = 0.9163 on synthetic longitudinal data)*
+   - Bootstrap aggregating (with replacement) + per-split random feature subspace (`sqrt(d)`) + soft voting probability averaging + aggregate MDI feature importance
+2. **Multinomial Logistic Regression** (`SMLLogisticRegression`) — *Interpretable Linear Comparison Model*
+   - Max-logit numerically stable Softmax
+   - Log-sum-exp categorical Cross-Entropy + L2 regularization on non-bias weights only (`W[k][0]` bias unregularized)
+   - Full training `loss_history_` and per-feature linear contribution explainability
+3. **Decision Tree Classifier** (`SMLDecisionTreeClassifier`) — *Rule-Based Explainability Comparison Model*
+   - CART recursive binary splitting via exact `gini_impurity` & `weighted_child_impurity`
+   - Exhaustive sorted midpoint scan skipping constant features and never separating duplicate values
+   - Normalized Mean Decrease in Impurity (MDI) `feature_importances_` + IF-THEN rule export
+4. **K-Means Clustering** (`SMLKMeans`)
+   - K-Means++ initialization + multi-start (`n_init=5`) + Lloyd's algorithm + convergence check (`tol=1e-6`)
+   - Empty-cluster farthest-point reseeding that preserves singleton clusters
+   - Silhouette evaluation + post-hoc centroid inspection (`profile_kmeans_clusters` -> `name_clusters_from_profiles`)
+5. **Majority-Class Baseline** (`SMLMajorityClassBaseline`)
+   - Reference floor predicting the most frequent training class (`Intermediate`).
 
 ---
 
-### C. Random Forest Classifier (Test Accuracy: 87.22%)
-Ensemble of $B = 18$ decorrelated decision trees using bootstrap aggregation (Bagging) and random feature sub-spacing:
-1. Draw $B$ bootstrap samples $\mathcal{D}_b \subset \mathcal{D}$ with replacement ($|\mathcal{D}_b| = N$).
-2. At each split, sample $m = \lfloor\sqrt{D}\rfloor$ features uniformly at random.
-3. Aggregate predictions via soft-voting probability averaging:
-   $$\hat{P}(Y = k \mid X) = \frac{1}{B} \sum_{b=1}^{B} P_b(Y = k \mid X)$$
+## 3. Synthetic Longitudinal Evaluation Summary (`v1.2.0` Active — Seed 42)
+
+> **Important Disclosure:** Metrics below are **synthetic longitudinal benchmark results** measured on `ml_backend/data/student_performance_longitudinal_v1.2.csv` (`1,800` unique simulated learners; `Split: 1,260 Train / 270 Validation / 270 Final Test`, `model_version=1.2.0`). Although `learning_consistency` and `recent_improvement` now use the exact same calendar/window formulas as production, target labels are still derived from a deterministic synthetic formula (+ 2% noise) rather than independent real-student assessments. These scores do **not** establish real-world learner proficiency. See [DATASET_CARD.md](DATASET_CARD.md).
+
+### Model Selection Criterion (Validation-Only Selection)
+
+- Winning model selection uses **highest Validation Macro-F1** strictly on the `270`-sample Validation set (`Random Forest`: `0.9163` vs. `Decision Tree`: `0.9024`, `Multinomial Logistic Regression`: `0.8796`).
+- `models/v1.2.0/best_model.pkl` therefore stores **Random Forest** (`SMLRandomForestClassifier`).
+- Multinomial Logistic Regression is retained as the simpler, interpretable linear comparison model and continues to provide linear per-feature contributions (`/predict`, `/evaluate-session`).
+
+### Supervised Comparison (`v1.2.0` Synthetic Longitudinal Final Test Set, `n = 270`, held out once)
+
+| Algorithm | Role | Selected Hyperparameters | Val Macro-F1 | Test Accuracy | Test Balanced Acc. | Test Macro-F1 | Test Weighted-F1 | Train Time (s) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| **Majority-Class Baseline** | Reference Floor | `majority_class="Intermediate"` | 0.2319 | 53.33% | 33.33% | 0.2319 | 0.3710 | 0.0001 |
+| **Random Forest** | **Selected (`best_model.pkl`)** | `n_estimators=25, max_depth=7, max_features="sqrt"` | **0.9163** | 94.81% | 91.06% | 0.9325 | 0.9475 | 0.3009 |
+| **Multinomial Logistic Regression** | Interpretable Linear Comparison | `lr=0.1, n_iters=300, l2_reg=0.001` | 0.8796 | 92.59% | 87.59% | 0.8978 | 0.9244 | 2.8158 |
+| **Decision Tree** | Rule-Based Explainability | `max_depth=6, min_samples_split=4, min_samples_leaf=1` | 0.9024 | 91.11% | 87.22% | 0.8869 | 0.9101 | 0.0528 |
+
+### K-Means Exploratory Behavioral Clustering (`v1.2.0`, `K=3`, `n_init=5`, `17` iters, `0` reseeds)
+
+- **Inertia (Train):** `4589.15` | **Train Silhouette:** `0.2109` | **Test Silhouette:** `0.2262` (`train_time = 0.5125s`)
+- **Separation & Display Caveat:** A Silhouette score near `~0.21–0.23` indicates **weak, overlapping cluster separation** along a continuous performance spectrum rather than discrete natural learner categories. Student-facing UI hides K-Means assignments until at least `3` completed sessions exist with all `7` numeric features observed:
+  - **Cluster 0 — Steady Methodical Learners (44.7%):** exploratory centroid mean `topic_accuracy = 0.71`, `avg_response_time = 15.8s`
+  - **Cluster 1 — Rapid Fluent Achievers (27.1%):** exploratory centroid mean `topic_accuracy = 0.88`, `avg_response_time = 9.3s`
+  - **Cluster 2 — Foundation-Building Learners (28.3%):** exploratory centroid mean `topic_accuracy = 0.50`, `avg_response_time = 24.3s`
 
 ---
 
-### D. K-Means Clustering (Unsupervised Behavioral Segmentation)
-Identifies latent student archetypes by iteratively minimizing Within-Cluster Sum of Squares (Inertia):
+## 4. Saved Versioned Artifacts & Instant Rollback
 
-$$J = \sum_{k=1}^{K} \sum_{x \in \mathcal{C}_k} \|x - \mu_k\|_2^2$$
-
-**Student Behavioral Archetypes Discovered:**
-- **Cluster 0: Rapid Fluent Achievers (29.3%)** — High accuracy, response latency $< 10\text{s}$, low attempts.
-- **Cluster 1: Steady Methodical Learners (44.6%)** — Moderate accuracy, steady response pacing ($15\text{--}20\text{s}$), consistent practice.
-- **Cluster 2: Struggling Foundation Needers (26.1%)** — Low retention, multi-attempt retries, high response latency ($>24\text{s}$).
-
-**Silhouette Coefficient Validation:**
-$$s(i) = \frac{b(i) - a(i)}{\max(a(i), b(i))}, \quad \text{Mean Silhouette Score} = 0.2179$$
+- **Active Version Config:** [ml_backend/active_model.json](active_model.json) (`"active_version": "1.2.0"`, or override via `LINGO_ACTIVE_MODEL_VERSION=1.1.0` to revert atomically without overwriting files).
+- **Active `v1.2.0` Bundle:** `ml_backend/models/v1.2.0/` + `ml_backend/notebooks/v1.2.0/`
+- **Preserved `v1.1.0` Bundle (Rollback Target):** `ml_backend/models/` (`best_model.pkl`, etc., Val Macro-F1 `0.9303` on synthetic bootstrap data) + `ml_backend/notebooks/model_comparison_report.json`
 
 ---
 
-### E. Data Preprocessing & Data Leakage Prevention
-To prevent data leakage, all statistical parameters ($\mu$, $\sigma$, category vocabularies) are calculated strictly on the **Training Set (80%)** and then applied to the **Test Set (20%)**:
-- **Z-Score Normalization:** $Z = \frac{X - \mu_{\text{train}}}{\sigma_{\text{train}}}$
-- **One-Hot Categorical Encoding:** Maps nominal variables (`topic`, `previous_mastery`) into binary coordinate vectors.
+## 5. Commands
 
----
-
-## 3. Empirical Model Comparison Summary
-
-| Algorithm | Test Accuracy | Macro Precision | Macro Recall | Macro F1-Score | Weighted F1 | Selection |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Multinomial Logistic Regression** | **91.94%** | **0.9208** | **0.9184** | **0.9193** | **0.9193** | **Selected Best** |
-| Decision Tree Classifier | 87.22% | 0.8711 | 0.8701 | 0.8705 | 0.8705 | Evaluated |
-| Random Forest Classifier | 87.22% | 0.8735 | 0.8715 | 0.8724 | 0.8724 | Evaluated |
-| K-Means Clustering ($K=3$) | Inertia: 5438.45 | Silhouette: 0.2179 | 3 Clusters Discovered | Behavioral Segmentation | Applied |
-
-*Evaluation conducted on 360 held-out test records (80/20 train/test split, 1,800 total samples).*
-
----
-
-## 4. 'Earn Your Premium' Pedagogical Access Control Policy
-
-Traditional Duolingo subscriptions rely on credit card checkouts and paywalls. In this project, all commercial Stripe dependencies were completely decoupled. Students earn **Super Pass / Legendary Access** purely through academic merit:
-
-| Pedagogical Metric | Qualification Threshold | Purpose |
-| :--- | :--- | :--- |
-| **ML Mastery Prediction** | $\ge \text{Intermediate}$ or $\text{Advanced}$ | Verifies demonstrated comprehension |
-| **Learning Consistency** | $\ge 65\%$ session regular participation | Rewards study habit and commitment |
-| **Recent Quiz Accuracy** | $\ge 70\%$ correct answer rate | Ensures solid concept retention |
-| **Performance Trajectory** | $\Delta \ge 0.0\%$ (Improvement or high-score maintenance) | Prevents negative student stagnation |
-
-When criteria are satisfied, the system issues a **7-Day Legendary Pass** unlocking **Unlimited Hearts** and **AI Review Drills** directly in the database.
-
----
-
-## 5. Instructions to Reproduce Training and Run System
-
-### Step 1: Generate Dataset & Train Models
 ```bash
-# In the repository root
-& "ml_backend/venv/Scripts/python.exe" ml_backend/src/dataset_generator.py
-& "ml_backend/venv/Scripts/python.exe" ml_backend/src/train.py
+cd ml_backend
+python src/dataset_generator.py
+python src/train.py
+python -m unittest discover -s tests -v
+python main.py
 ```
-This generates:
-- `ml_backend/data/student_performance.csv` (1,800 records)
-- `ml_backend/models/best_model.pkl` (Serialized Logistic Regression)
-- `ml_backend/models/preprocessor.pkl` (Serialized Z-Score & One-Hot Transformer)
-- `ml_backend/models/kmeans_model.pkl` (Serialized K-Means Clusterer)
-- `ml_backend/notebooks/model_comparison_report.json`
-- `ml_backend/notebooks/confusion_matrix.svg`
-- `ml_backend/notebooks/model_comparison.svg`
-
-### Step 2: Start Python ML Microservice
-```bash
-& "ml_backend/venv/Scripts/python.exe" ml_backend/main.py
-```
-Active on `http://127.0.0.1:8000`. Endpoints:
-- `GET  /health` — Verifies model readiness
-- `POST /predict` — Evaluates telemetry into mastery level
-- `POST /recommend` — Generates personalized learning path
-- `POST /premium-eligibility` — Checks qualification criteria
-- `POST /evaluate-session` — Composite pipeline for Next.js quiz completion
-- `GET  /analytics/summary` — Full comparison report
-
-### Step 3: Run Next.js Frontend
-```bash
-npm run dev
-```
-Open `http://localhost:3000`.
-- Complete a lesson under `/learn`.
-- View the real-time **ML Evaluation Card** on quiz completion.
-- Open **Learning Intelligence** (`/intelligence`) to inspect the mastery dashboard and behavioral cluster.
-- Open **Earn Premium** (`/shop`) to track criteria progress and activate your merit-based pass.
-
