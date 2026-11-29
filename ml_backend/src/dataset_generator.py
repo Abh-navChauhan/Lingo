@@ -95,6 +95,7 @@ def generate_student_dataset(n_samples: int = 1800, random_state: int = 42):
             
         rows.append({
             "student_id": stu_id,
+            "data_source": "synthetic",
             "topic": topic,
             "previous_accuracy": round(p_acc, 4),
             "topic_accuracy": round(t_acc, 4),
@@ -119,6 +120,7 @@ def save_dataset(output_path: str = None):
     
     fieldnames = [
         "student_id",
+        "data_source",
         "topic",
         "previous_accuracy",
         "topic_accuracy",

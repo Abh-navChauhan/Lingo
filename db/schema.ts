@@ -117,20 +117,26 @@ export const userSubscription = pgTable("user_subscription", {
   stripeCurrentPeriodEnd: timestamp("stripe_current_period_end").notNull(),
 });
 
-// ML-Powered Learning Intelligence Session Telemetry
+// ML-Powered Learning Intelligence Session Telemetry (Real Student Data ONLY)
 export const userLearningSessions = pgTable("user_learning_sessions", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
   lessonId: integer("lesson_id").references(() => lessons.id, { onDelete: "cascade" }),
+  dataSource: text("data_source").notNull().default("real_student"),
   topic: text("topic").notNull().default("Spanish Basics"),
   accuracy: integer("accuracy").notNull(), // percentage 0-100
   totalChallenges: integer("total_challenges").notNull().default(0),
   correctChallenges: integer("correct_challenges").notNull().default(0),
   attempts: integer("attempts").notNull().default(1),
   avgResponseTime: integer("avg_response_time").notNull().default(15), // in seconds
-  predictedMastery: text("predicted_mastery"), // "Beginner" | "Intermediate" | "Advanced"
-  confidence: integer("confidence"), // percentage 0-100
+  predictedMastery: text("predicted_mastery"), // "Beginner" | "Intermediate" | "Advanced" | null if ML offline
+  confidence: integer("confidence"), // percentage 0-100 | null if ML offline
   clusterLabel: text("cluster_label"),
+  modelUsed: text("model_used"),
+  probabilitiesJson: text("probabilities_json"), // JSON: { Beginner, Intermediate, Advanced }
+  recommendationAction: text("recommendation_action"),
+  recommendationRationale: text("recommendation_rationale"),
+  isColdStart: boolean("is_cold_start").notNull().default(false),
   completedAt: timestamp("completed_at").notNull().defaultNow(),
 });
 

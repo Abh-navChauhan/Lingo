@@ -245,21 +245,25 @@ export const Quiz = ({
                 </div>
                 <div>
                   <h3 className="font-extrabold text-neutral-800 text-sm md:text-base">
-                    Machine Learning Evaluation
+                    Statistical ML Evaluation
                   </h3>
                   <p className="text-[11px] text-neutral-500">
-                    Real-time classification & recommendation engine
+                    {mlResult?.modelUsed || "Multinomial Logistic Regression + K-Means"}
                   </p>
                 </div>
               </div>
               {isAnalyzing ? (
                 <div className="flex items-center gap-x-1.5 text-xs text-indigo-600 font-bold">
                   <Loader className="h-4 w-4 animate-spin" />
-                  <span>Processing...</span>
+                  <span>Analyzing...</span>
                 </div>
-              ) : (
+              ) : mlResult?.mlServiceStatus === "connected" ? (
                 <span className="bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                  {mlResult?.predictedMastery || "Calculated"}
+                  {mlResult.predictedMastery}
+                </span>
+              ) : (
+                <span className="bg-amber-100 text-amber-800 font-extrabold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                  ML Offline
                 </span>
               )}
             </div>
@@ -267,57 +271,93 @@ export const Quiz = ({
             {isAnalyzing ? (
               <div className="py-4 text-center text-xs text-neutral-500 flex flex-col items-center gap-y-2">
                 <Loader className="h-6 w-6 animate-spin text-indigo-600" />
-                <span>Running supervised classifier & behavioral clustering...</span>
+                <span>Running handwritten Multinomial Logistic Regression &amp; K-Means...</span>
               </div>
-            ) : (
+            ) : mlResult?.mlServiceStatus === "connected" ? (
               <div className="flex flex-col gap-y-2.5 text-xs">
                 <div className="grid grid-cols-2 gap-2 text-neutral-700 bg-white p-3 rounded-2xl border">
                   <div>
-                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">Predicted Readiness</span>
+                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
+                      Predicted Mastery
+                    </span>
                     <p className="text-sm font-black text-indigo-700">
-                      {mlResult?.predictedMastery || "Advanced"} ({mlResult?.confidence || 88}% conf.)
+                      {mlResult.predictedMastery} ({mlResult.confidence}% conf.)
                     </p>
                   </div>
                   <div>
-                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">Learner Segment</span>
+                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
+                      K-Means Cluster
+                    </span>
                     <p className="text-sm font-black text-purple-700 truncate">
-                      {mlResult?.clusterLabel || "Consistent Learner"}
+                      {mlResult.clusterLabel}
                     </p>
                   </div>
                 </div>
 
-                {/* Adaptive Recommendation */}
-                <div className="bg-green-50/80 border border-green-200 rounded-2xl p-3 text-green-900">
-                  <p className="font-extrabold flex items-center gap-x-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-green-600" />
-                    Adaptive Next Step: {mlResult?.recommendations?.recommended_action?.replace("_", " ") || "TARGETED PRACTICE"}
-                  </p>
-                  <p className="text-[11px] text-green-800 mt-1">
-                    {mlResult?.recommendations?.rationale || "Calibrated next lesson to your observed response latency and quiz accuracy."}
-                  </p>
-                </div>
+                {/* Softmax Probability Breakdown */}
+                {mlResult.probabilities && (
+                  <div className="grid grid-cols-3 gap-2 bg-white p-2.5 rounded-2xl border">
+                    {(["Beginner", "Intermediate", "Advanced"] as const).map((cls) => {
+                      const pct = Math.round((mlResult.probabilities[cls] ?? 0) * 100);
+                      return (
+                        <div key={cls} className="text-center">
+                          <span className="text-[10px] font-bold text-neutral-400 uppercase block">
+                            {cls}
+                          </span>
+                          <span className="text-xs font-black text-neutral-800">{pct}%</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {/* Rule-Based Adaptive Recommendation */}
+                {mlResult.recommendations && (
+                  <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3 text-emerald-900">
+                    <p className="font-extrabold flex items-center gap-x-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                      Rule-Based Next Step:{" "}
+                      {mlResult.recommendations.recommended_action.replace(/_/g, " ")}
+                    </p>
+                    <p className="text-[11px] text-emerald-800 mt-1">
+                      {mlResult.recommendations.rationale}
+                    </p>
+                  </div>
+                )}
 
                 {/* Earned Premium Status */}
-                {mlResult?.activePremium ? (
+                {mlResult.activePremium ? (
                   <div className="bg-amber-50 border border-amber-200 rounded-2xl p-2.5 flex items-center gap-x-2 text-amber-900 font-bold">
                     <Trophy className="h-4 w-4 text-amber-600 shrink-0" />
                     <span>Free Merit Premium Active: Unlimited hearts unlocked!</span>
                   </div>
-                ) : (
+                ) : mlResult.premiumEligibility ? (
                   <div className="flex items-center justify-between bg-neutral-50 border rounded-2xl px-3 py-2 text-neutral-600">
                     <span>Earn-Your-Premium Progress:</span>
                     <span className="font-extrabold text-indigo-600">
-                      {mlResult?.premiumEligibility?.progress_percentage || 50}%
+                      {mlResult.premiumEligibility.progress_percentage}%
                     </span>
                   </div>
-                )}
+                ) : null}
 
                 <div className="flex items-center justify-between pt-1">
-                  <Link href="/intelligence" className="text-indigo-600 font-bold hover:underline flex items-center gap-x-1 text-xs">
+                  <Link
+                    href="/intelligence"
+                    className="text-indigo-600 font-bold hover:underline flex items-center gap-x-1 text-xs"
+                  >
                     View Complete Intelligence Dashboard
                     <ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
+              </div>
+            ) : (
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 space-y-1">
+                <p className="font-bold">
+                  Quiz saved ({mlResult?.accuracyPct ?? 0}% accuracy), but Python ML Engine is offline.
+                </p>
+                <p className="text-[11px] text-amber-800">
+                  Start the handwritten SML microservice (`python ml_backend/main.py`) to compute live mastery predictions and K-Means cluster assignments. No placeholder predictions are fabricated.
+                </p>
               </div>
             )}
           </div>

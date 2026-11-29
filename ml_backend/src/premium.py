@@ -8,7 +8,7 @@ policy. Students unlock temporary premium features purely through active learnin
 mastery, consistency, and sustained improvement predicted by the ML engine.
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List
 
 def evaluate_premium_eligibility(
@@ -70,7 +70,7 @@ def evaluate_premium_eligibility(
     benefits = []
     explanation = ""
     
-    now = datetime.utcnow()
+    now = datetime.now(timezone.utc)
     
     if predicted_mastery == "Advanced" and passed_count >= 3:
         is_eligible = True

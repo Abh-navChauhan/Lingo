@@ -1,196 +1,1164 @@
 {
   "metadata": {
+    "generated_at_utc": "2026-11-29T16:42:59.769491+00:00",
+    "data_source": "synthetic_bootstrap",
+    "synthetic_data_disclaimer": "All training, validation, and holdout test metrics below are computed on the synthetic bootstrap dataset (1,800 simulated records) for academic SML algorithm demonstration. They do NOT represent real-world classroom accuracy.",
     "total_samples": 1800,
-    "train_samples": 1440,
+    "train_samples": 1080,
+    "validation_samples": 360,
     "test_samples": 360,
-    "best_algorithm": "Logistic Regression",
+    "split_strategy": "Stratified 60% Train / 20% Validation / 20% Holdout Test (seed=42)",
+    "primary_algorithm": "Multinomial Logistic Regression",
+    "best_algorithm": "Multinomial Logistic Regression",
     "classes": [
       "Beginner",
       "Intermediate",
       "Advanced"
+    ],
+    "feature_names": [
+      "previous_accuracy",
+      "topic_accuracy",
+      "num_attempts",
+      "avg_response_time",
+      "completion_rate",
+      "learning_consistency",
+      "recent_improvement",
+      "topic_Food & Dining",
+      "topic_Grammar & Verbs",
+      "topic_Numbers & Time",
+      "topic_Spanish Basics",
+      "topic_Travel & Places",
+      "previous_mastery_Advanced",
+      "previous_mastery_Beginner",
+      "previous_mastery_Intermediate"
+    ],
+    "numeric_features": [
+      "previous_accuracy",
+      "topic_accuracy",
+      "num_attempts",
+      "avg_response_time",
+      "completion_rate",
+      "learning_consistency",
+      "recent_improvement"
+    ],
+    "categorical_features": [
+      "topic",
+      "previous_mastery"
     ]
   },
-  "supervised_comparison": {
-    "Logistic Regression": {
-      "accuracy": 0.9194,
-      "macro_f1": 0.9193,
-      "weighted_f1": 0.9193,
-      "macro_precision": 0.9203,
-      "macro_recall": 0.9187,
-      "confusion_matrix": [
-        [
-          90,
-          9,
-          2
-        ],
-        [
-          5,
-          141,
-          7
-        ],
-        [
-          2,
-          4,
-          100
-        ]
-      ],
-      "classification_report": {
-        "Beginner": {
-          "precision": 0.9278,
-          "recall": 0.8911,
-          "f1-score": 0.9091,
-          "support": 101
-        },
-        "Intermediate": {
-          "precision": 0.9156,
-          "recall": 0.9216,
-          "f1-score": 0.9186,
-          "support": 153
-        },
-        "Advanced": {
-          "precision": 0.9174,
-          "recall": 0.9434,
-          "f1-score": 0.9302,
-          "support": 106
-        },
-        "accuracy": 0.9194,
-        "macro avg": {
-          "precision": 0.9203,
-          "recall": 0.9187,
-          "f1-score": 0.9193,
-          "support": 360
-        },
-        "weighted avg": {
-          "precision": 0.9196,
-          "recall": 0.9194,
-          "f1-score": 0.9193,
-          "support": 360
-        }
+  "dataset_summary": {
+    "data_source": "synthetic_bootstrap",
+    "total_records": 1800,
+    "unique_synthetic_students": 347,
+    "class_distribution": {
+      "Beginner": 538,
+      "Intermediate": 790,
+      "Advanced": 472
+    },
+    "topic_distribution": {
+      "Spanish Basics": 459,
+      "Food & Dining": 345,
+      "Numbers & Time": 268,
+      "Grammar & Verbs": 442,
+      "Travel & Places": 286
+    },
+    "numerical_feature_stats": {
+      "previous_accuracy": {
+        "min": 0.1801,
+        "max": 1.0,
+        "mean": 0.6963,
+        "std": 0.1612
+      },
+      "topic_accuracy": {
+        "min": 0.108,
+        "max": 1.0,
+        "mean": 0.6959,
+        "std": 0.1709
+      },
+      "num_attempts": {
+        "min": 1.0,
+        "max": 4.0,
+        "mean": 1.605,
+        "std": 0.7727
+      },
+      "avg_response_time": {
+        "min": 3.5,
+        "max": 40.49,
+        "mean": 16.2614,
+        "std": 7.0508
+      },
+      "completion_rate": {
+        "min": 0.35,
+        "max": 0.9981,
+        "mean": 0.7537,
+        "std": 0.1532
+      },
+      "learning_consistency": {
+        "min": 0.15,
+        "max": 0.9971,
+        "mean": 0.6332,
+        "std": 0.1907
+      },
+      "recent_improvement": {
+        "min": -0.25,
+        "max": 0.3,
+        "mean": 0.0387,
+        "std": 0.0834
       }
+    },
+    "categorical_features": [
+      "topic",
+      "previous_mastery"
+    ]
+  },
+  "hyperparameter_tuning": {
+    "Multinomial Logistic Regression": {
+      "selection_criterion": "Highest Validation Macro-F1 (Test set untouched)",
+      "selected_params": {
+        "lr": 0.12,
+        "n_iters": 500,
+        "l2_reg": 0.002
+      },
+      "best_val_macro_f1": 0.9595,
+      "trials": [
+        {
+          "params": {
+            "lr": 0.08,
+            "n_iters": 450,
+            "l2_reg": 0.001
+          },
+          "val_accuracy": 0.9556,
+          "val_macro_f1": 0.9569
+        },
+        {
+          "params": {
+            "lr": 0.12,
+            "n_iters": 500,
+            "l2_reg": 0.002
+          },
+          "val_accuracy": 0.9583,
+          "val_macro_f1": 0.9595
+        },
+        {
+          "params": {
+            "lr": 0.15,
+            "n_iters": 500,
+            "l2_reg": 0.005
+          },
+          "val_accuracy": 0.9583,
+          "val_macro_f1": 0.9595
+        }
+      ]
     },
     "Decision Tree": {
-      "accuracy": 0.8722,
-      "macro_f1": 0.8705,
-      "weighted_f1": 0.8714,
-      "macro_precision": 0.8953,
-      "macro_recall": 0.8582,
-      "confusion_matrix": [
-        [
-          76,
-          23,
-          2
-        ],
-        [
-          2,
-          146,
-          5
-        ],
-        [
-          2,
-          12,
-          92
-        ]
-      ],
-      "classification_report": {
-        "Beginner": {
-          "precision": 0.95,
-          "recall": 0.7525,
-          "f1-score": 0.8398,
-          "support": 101
+      "selection_criterion": "Highest Validation Macro-F1 (Test set untouched)",
+      "selected_params": {
+        "max_depth": 5,
+        "min_samples_split": 6
+      },
+      "best_val_macro_f1": 0.9048,
+      "trials": [
+        {
+          "params": {
+            "max_depth": 4,
+            "min_samples_split": 8
+          },
+          "val_accuracy": 0.875,
+          "val_macro_f1": 0.8762
         },
-        "Intermediate": {
-          "precision": 0.8066,
-          "recall": 0.9542,
-          "f1-score": 0.8743,
-          "support": 153
+        {
+          "params": {
+            "max_depth": 5,
+            "min_samples_split": 6
+          },
+          "val_accuracy": 0.9028,
+          "val_macro_f1": 0.9048
         },
-        "Advanced": {
-          "precision": 0.9293,
-          "recall": 0.8679,
-          "f1-score": 0.8976,
-          "support": 106
-        },
-        "accuracy": 0.8722,
-        "macro avg": {
-          "precision": 0.8953,
-          "recall": 0.8582,
-          "f1-score": 0.8705,
-          "support": 360
-        },
-        "weighted avg": {
-          "precision": 0.883,
-          "recall": 0.8722,
-          "f1-score": 0.8714,
-          "support": 360
+        {
+          "params": {
+            "max_depth": 6,
+            "min_samples_split": 6
+          },
+          "val_accuracy": 0.9028,
+          "val_macro_f1": 0.904
         }
-      }
+      ]
     },
     "Random Forest": {
-      "accuracy": 0.8722,
-      "macro_f1": 0.8724,
-      "weighted_f1": 0.8723,
-      "macro_precision": 0.8867,
-      "macro_recall": 0.8633,
+      "selection_criterion": "Highest Validation Macro-F1 (Test set untouched)",
+      "selected_params": {
+        "n_estimators": 20,
+        "max_depth": 6,
+        "min_samples_split": 5,
+        "random_state": 42
+      },
+      "best_val_macro_f1": 0.9301,
+      "trials": [
+        {
+          "params": {
+            "n_estimators": 15,
+            "max_depth": 5,
+            "min_samples_split": 6,
+            "random_state": 42
+          },
+          "val_accuracy": 0.9,
+          "val_macro_f1": 0.9028
+        },
+        {
+          "params": {
+            "n_estimators": 20,
+            "max_depth": 6,
+            "min_samples_split": 5,
+            "random_state": 42
+          },
+          "val_accuracy": 0.9278,
+          "val_macro_f1": 0.9301
+        }
+      ]
+    }
+  },
+  "supervised_comparison": {
+    "Multinomial Logistic Regression": {
+      "role": "Primary Supervised Mastery Classifier",
+      "hyperparameters": {
+        "lr": 0.12,
+        "n_iters": 500,
+        "l2_reg": 0.002
+      },
+      "validation_metrics": {
+        "accuracy": 0.9583,
+        "macro_f1": 0.9595,
+        "weighted_f1": 0.9585,
+        "macro_precision": 0.9694,
+        "macro_recall": 0.9519,
+        "confusion_matrix": [
+          [
+            100,
+            8,
+            0
+          ],
+          [
+            1,
+            157,
+            0
+          ],
+          [
+            0,
+            6,
+            88
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.9901,
+            "recall": 0.9259,
+            "f1-score": 0.9569,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.9181,
+            "recall": 0.9937,
+            "f1-score": 0.9544,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 1.0,
+            "recall": 0.9362,
+            "f1-score": 0.967,
+            "support": 94
+          },
+          "accuracy": 0.9583,
+          "macro avg": {
+            "precision": 0.9694,
+            "recall": 0.9519,
+            "f1-score": 0.9595,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.9611,
+            "recall": 0.9583,
+            "f1-score": 0.9585,
+            "support": 360
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.9278,
+        "macro_f1": 0.9266,
+        "weighted_f1": 0.9273,
+        "macro_precision": 0.9308,
+        "macro_recall": 0.9248,
+        "confusion_matrix": [
+          [
+            93,
+            11,
+            4
+          ],
+          [
+            3,
+            151,
+            4
+          ],
+          [
+            1,
+            3,
+            90
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.9588,
+            "recall": 0.8611,
+            "f1-score": 0.9073,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.9152,
+            "recall": 0.9557,
+            "f1-score": 0.935,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 0.9184,
+            "recall": 0.9574,
+            "f1-score": 0.9375,
+            "support": 94
+          },
+          "accuracy": 0.9278,
+          "macro avg": {
+            "precision": 0.9308,
+            "recall": 0.9248,
+            "f1-score": 0.9266,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.9291,
+            "recall": 0.9278,
+            "f1-score": 0.9273,
+            "support": 360
+          }
+        }
+      },
+      "accuracy": 0.9278,
+      "macro_f1": 0.9266,
+      "weighted_f1": 0.9273,
+      "macro_precision": 0.9308,
+      "macro_recall": 0.9248,
       "confusion_matrix": [
         [
-          84,
-          15,
-          2
-        ],
-        [
-          7,
-          142,
+          93,
+          11,
           4
         ],
         [
-          2,
-          16,
-          88
+          3,
+          151,
+          4
+        ],
+        [
+          1,
+          3,
+          90
         ]
       ],
       "classification_report": {
         "Beginner": {
-          "precision": 0.9032,
-          "recall": 0.8317,
-          "f1-score": 0.866,
-          "support": 101
+          "precision": 0.9588,
+          "recall": 0.8611,
+          "f1-score": 0.9073,
+          "support": 108
         },
         "Intermediate": {
-          "precision": 0.8208,
-          "recall": 0.9281,
-          "f1-score": 0.8712,
-          "support": 153
+          "precision": 0.9152,
+          "recall": 0.9557,
+          "f1-score": 0.935,
+          "support": 158
         },
         "Advanced": {
-          "precision": 0.9362,
-          "recall": 0.8302,
-          "f1-score": 0.88,
-          "support": 106
+          "precision": 0.9184,
+          "recall": 0.9574,
+          "f1-score": 0.9375,
+          "support": 94
         },
-        "accuracy": 0.8722,
+        "accuracy": 0.9278,
         "macro avg": {
-          "precision": 0.8867,
-          "recall": 0.8633,
-          "f1-score": 0.8724,
+          "precision": 0.9308,
+          "recall": 0.9248,
+          "f1-score": 0.9266,
           "support": 360
         },
         "weighted avg": {
-          "precision": 0.8779,
-          "recall": 0.8722,
-          "f1-score": 0.8723,
+          "precision": 0.9291,
+          "recall": 0.9278,
+          "f1-score": 0.9273,
           "support": 360
         }
+      },
+      "feature_weights": {
+        "Advanced": {
+          "bias": -0.9188,
+          "weights": {
+            "previous_accuracy": 1.2558,
+            "topic_accuracy": 0.9742,
+            "num_attempts": -0.5096,
+            "avg_response_time": -1.1356,
+            "completion_rate": 0.3912,
+            "learning_consistency": 0.8568,
+            "recent_improvement": 0.3766,
+            "topic_Food & Dining": -0.246,
+            "topic_Grammar & Verbs": -0.111,
+            "topic_Numbers & Time": -0.1001,
+            "topic_Spanish Basics": -0.2811,
+            "topic_Travel & Places": -0.1733,
+            "previous_mastery_Advanced": 0.2332,
+            "previous_mastery_Beginner": -0.6778,
+            "previous_mastery_Intermediate": -0.414
+          }
+        },
+        "Beginner": {
+          "bias": -0.3399,
+          "weights": {
+            "previous_accuracy": -1.2849,
+            "topic_accuracy": -0.8732,
+            "num_attempts": 0.5133,
+            "avg_response_time": 1.294,
+            "completion_rate": -0.2427,
+            "learning_consistency": -0.7285,
+            "recent_improvement": -0.4068,
+            "topic_Food & Dining": 0.0446,
+            "topic_Grammar & Verbs": -0.162,
+            "topic_Numbers & Time": -0.0841,
+            "topic_Spanish Basics": 0.1257,
+            "topic_Travel & Places": -0.2254,
+            "previous_mastery_Advanced": -0.2306,
+            "previous_mastery_Beginner": 0.3613,
+            "previous_mastery_Intermediate": -0.3961
+          }
+        },
+        "Intermediate": {
+          "bias": 1.2535,
+          "weights": {
+            "previous_accuracy": 0.033,
+            "topic_accuracy": -0.1027,
+            "num_attempts": -0.0356,
+            "avg_response_time": -0.1198,
+            "completion_rate": -0.1266,
+            "learning_consistency": -0.102,
+            "recent_improvement": 0.0,
+            "topic_Food & Dining": 0.2273,
+            "topic_Grammar & Verbs": 0.2248,
+            "topic_Numbers & Time": 0.1416,
+            "topic_Spanish Basics": 0.1284,
+            "topic_Travel & Places": 0.3745,
+            "previous_mastery_Advanced": -0.0232,
+            "previous_mastery_Beginner": 0.3191,
+            "previous_mastery_Intermediate": 0.8124
+          }
+        }
+      },
+      "loss_history": [
+        {
+          "iteration": 1,
+          "loss": 1.1152
+        },
+        {
+          "iteration": 26,
+          "loss": 0.5057
+        },
+        {
+          "iteration": 51,
+          "loss": 0.414
+        },
+        {
+          "iteration": 76,
+          "loss": 0.3735
+        },
+        {
+          "iteration": 101,
+          "loss": 0.3502
+        },
+        {
+          "iteration": 126,
+          "loss": 0.3349
+        },
+        {
+          "iteration": 151,
+          "loss": 0.3239
+        },
+        {
+          "iteration": 176,
+          "loss": 0.3156
+        },
+        {
+          "iteration": 201,
+          "loss": 0.3091
+        },
+        {
+          "iteration": 226,
+          "loss": 0.3039
+        },
+        {
+          "iteration": 251,
+          "loss": 0.2997
+        },
+        {
+          "iteration": 276,
+          "loss": 0.2961
+        },
+        {
+          "iteration": 301,
+          "loss": 0.2931
+        },
+        {
+          "iteration": 326,
+          "loss": 0.2905
+        },
+        {
+          "iteration": 351,
+          "loss": 0.2883
+        },
+        {
+          "iteration": 376,
+          "loss": 0.2864
+        },
+        {
+          "iteration": 401,
+          "loss": 0.2847
+        },
+        {
+          "iteration": 426,
+          "loss": 0.2832
+        },
+        {
+          "iteration": 451,
+          "loss": 0.2819
+        },
+        {
+          "iteration": 476,
+          "loss": 0.2808
+        },
+        {
+          "iteration": 500,
+          "loss": 0.2798
+        }
+      ]
+    },
+    "Decision Tree": {
+      "role": "Supervised Comparison & Explainability",
+      "hyperparameters": {
+        "max_depth": 5,
+        "min_samples_split": 6
+      },
+      "validation_metrics": {
+        "accuracy": 0.9028,
+        "macro_f1": 0.9048,
+        "weighted_f1": 0.9029,
+        "macro_precision": 0.922,
+        "macro_recall": 0.8947,
+        "confusion_matrix": [
+          [
+            89,
+            19,
+            0
+          ],
+          [
+            2,
+            151,
+            5
+          ],
+          [
+            0,
+            9,
+            85
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.978,
+            "recall": 0.8241,
+            "f1-score": 0.8945,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.8436,
+            "recall": 0.9557,
+            "f1-score": 0.8961,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 0.9444,
+            "recall": 0.9043,
+            "f1-score": 0.9239,
+            "support": 94
+          },
+          "accuracy": 0.9028,
+          "macro avg": {
+            "precision": 0.922,
+            "recall": 0.8947,
+            "f1-score": 0.9048,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.9102,
+            "recall": 0.9028,
+            "f1-score": 0.9029,
+            "support": 360
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.8694,
+        "macro_f1": 0.8688,
+        "weighted_f1": 0.8696,
+        "macro_precision": 0.8722,
+        "macro_recall": 0.8661,
+        "confusion_matrix": [
+          [
+            93,
+            11,
+            4
+          ],
+          [
+            8,
+            140,
+            10
+          ],
+          [
+            1,
+            13,
+            80
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.9118,
+            "recall": 0.8611,
+            "f1-score": 0.8857,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.8537,
+            "recall": 0.8861,
+            "f1-score": 0.8696,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 0.8511,
+            "recall": 0.8511,
+            "f1-score": 0.8511,
+            "support": 94
+          },
+          "accuracy": 0.8694,
+          "macro avg": {
+            "precision": 0.8722,
+            "recall": 0.8661,
+            "f1-score": 0.8688,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.8704,
+            "recall": 0.8694,
+            "f1-score": 0.8696,
+            "support": 360
+          }
+        }
+      },
+      "accuracy": 0.8694,
+      "macro_f1": 0.8688,
+      "weighted_f1": 0.8696,
+      "macro_precision": 0.8722,
+      "macro_recall": 0.8661,
+      "confusion_matrix": [
+        [
+          93,
+          11,
+          4
+        ],
+        [
+          8,
+          140,
+          10
+        ],
+        [
+          1,
+          13,
+          80
+        ]
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9118,
+          "recall": 0.8611,
+          "f1-score": 0.8857,
+          "support": 108
+        },
+        "Intermediate": {
+          "precision": 0.8537,
+          "recall": 0.8861,
+          "f1-score": 0.8696,
+          "support": 158
+        },
+        "Advanced": {
+          "precision": 0.8511,
+          "recall": 0.8511,
+          "f1-score": 0.8511,
+          "support": 94
+        },
+        "accuracy": 0.8694,
+        "macro avg": {
+          "precision": 0.8722,
+          "recall": 0.8661,
+          "f1-score": 0.8688,
+          "support": 360
+        },
+        "weighted avg": {
+          "precision": 0.8704,
+          "recall": 0.8694,
+          "f1-score": 0.8696,
+          "support": 360
+        }
+      },
+      "feature_importances": {
+        "previous_accuracy": 0.6134,
+        "topic_accuracy": 0.0064,
+        "num_attempts": 0.0178,
+        "avg_response_time": 0.2433,
+        "completion_rate": 0.0135,
+        "learning_consistency": 0.0639,
+        "recent_improvement": 0.0007,
+        "topic_Food & Dining": 0.0,
+        "topic_Grammar & Verbs": 0.0,
+        "topic_Numbers & Time": 0.0,
+        "topic_Spanish Basics": 0.0,
+        "topic_Travel & Places": 0.0,
+        "previous_mastery_Advanced": 0.0039,
+        "previous_mastery_Beginner": 0.0372,
+        "previous_mastery_Intermediate": 0.0
+      },
+      "decision_rules": [
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy <= 0.801",
+            "avg_response_time <= 1.042",
+            "avg_response_time > -0.677",
+            "completion_rate > -2.373"
+          ],
+          "predicted_class": "Intermediate",
+          "confidence_pct": 90.6,
+          "samples": 331,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy <= 0.801 AND avg_response_time <= 1.042 AND avg_response_time > -0.677 AND completion_rate > -2.373 THEN Intermediate (conf: 90.6%, n=331)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy > 0.801",
+            "avg_response_time <= -0.346",
+            "previous_mastery_Advanced > 0.5",
+            "recent_improvement > -0.254"
+          ],
+          "predicted_class": "Advanced",
+          "confidence_pct": 99.3,
+          "samples": 139,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy > 0.801 AND avg_response_time <= -0.346 AND previous_mastery_Advanced > 0.5 AND recent_improvement > -0.254 THEN Advanced (conf: 99.3%, n=139)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy <= -0.517",
+            "avg_response_time > 0.364",
+            "previous_accuracy <= -0.715",
+            "avg_response_time > 0.571",
+            "topic_accuracy <= -0.831"
+          ],
+          "predicted_class": "Beginner",
+          "confidence_pct": 99.2,
+          "samples": 132,
+          "rule_text": "IF previous_accuracy <= -0.517 AND avg_response_time > 0.364 AND previous_accuracy <= -0.715 AND avg_response_time > 0.571 AND topic_accuracy <= -0.831 THEN Beginner (conf: 99.2%, n=132)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy <= 0.801",
+            "avg_response_time <= 1.042",
+            "avg_response_time <= -0.677",
+            "learning_consistency <= 0.591"
+          ],
+          "predicted_class": "Intermediate",
+          "confidence_pct": 82.4,
+          "samples": 74,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy <= 0.801 AND avg_response_time <= 1.042 AND avg_response_time <= -0.677 AND learning_consistency <= 0.591 THEN Intermediate (conf: 82.4%, n=74)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy <= 0.801",
+            "avg_response_time <= 1.042",
+            "avg_response_time <= -0.677",
+            "learning_consistency > 0.591"
+          ],
+          "predicted_class": "Advanced",
+          "confidence_pct": 76.5,
+          "samples": 68,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy <= 0.801 AND avg_response_time <= 1.042 AND avg_response_time <= -0.677 AND learning_consistency > 0.591 THEN Advanced (conf: 76.5%, n=68)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy > 0.801",
+            "avg_response_time <= -0.346",
+            "previous_mastery_Advanced <= 0.5",
+            "learning_consistency > -0.359"
+          ],
+          "predicted_class": "Advanced",
+          "confidence_pct": 90.2,
+          "samples": 51,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy > 0.801 AND avg_response_time <= -0.346 AND previous_mastery_Advanced <= 0.5 AND learning_consistency > -0.359 THEN Advanced (conf: 90.2%, n=51)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy > -0.517",
+            "previous_accuracy <= 0.801",
+            "avg_response_time > 1.042",
+            "previous_mastery_Beginner > 0.5",
+            "avg_response_time > 1.095"
+          ],
+          "predicted_class": "Beginner",
+          "confidence_pct": 90.5,
+          "samples": 42,
+          "rule_text": "IF previous_accuracy > -0.517 AND previous_accuracy <= 0.801 AND avg_response_time > 1.042 AND previous_mastery_Beginner > 0.5 AND avg_response_time > 1.095 THEN Beginner (conf: 90.5%, n=42)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy <= -0.517",
+            "avg_response_time > 0.364",
+            "previous_accuracy <= -0.715",
+            "avg_response_time > 0.571",
+            "topic_accuracy > -0.831"
+          ],
+          "predicted_class": "Beginner",
+          "confidence_pct": 94.7,
+          "samples": 38,
+          "rule_text": "IF previous_accuracy <= -0.517 AND avg_response_time > 0.364 AND previous_accuracy <= -0.715 AND avg_response_time > 0.571 AND topic_accuracy > -0.831 THEN Beginner (conf: 94.7%, n=38)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy <= -0.517",
+            "avg_response_time <= 0.364",
+            "previous_mastery_Beginner <= 0.5",
+            "previous_accuracy > -1.133",
+            "completion_rate > -1.315"
+          ],
+          "predicted_class": "Intermediate",
+          "confidence_pct": 94.1,
+          "samples": 34,
+          "rule_text": "IF previous_accuracy <= -0.517 AND avg_response_time <= 0.364 AND previous_mastery_Beginner <= 0.5 AND previous_accuracy > -1.133 AND completion_rate > -1.315 THEN Intermediate (conf: 94.1%, n=34)"
+        },
+        {
+          "conditions": [
+            "previous_accuracy <= -0.517",
+            "avg_response_time <= 0.364",
+            "previous_mastery_Beginner > 0.5",
+            "num_attempts > -0.172",
+            "avg_response_time <= 0.298"
+          ],
+          "predicted_class": "Beginner",
+          "confidence_pct": 100.0,
+          "samples": 30,
+          "rule_text": "IF previous_accuracy <= -0.517 AND avg_response_time <= 0.364 AND previous_mastery_Beginner > 0.5 AND num_attempts > -0.172 AND avg_response_time <= 0.298 THEN Beginner (conf: 100.0%, n=30)"
+        }
+      ]
+    },
+    "Random Forest": {
+      "role": "Supervised Ensemble Comparison",
+      "hyperparameters": {
+        "n_estimators": 20,
+        "max_depth": 6,
+        "min_samples_split": 5,
+        "random_state": 42
+      },
+      "validation_metrics": {
+        "accuracy": 0.9278,
+        "macro_f1": 0.9301,
+        "weighted_f1": 0.928,
+        "macro_precision": 0.9447,
+        "macro_recall": 0.92,
+        "confusion_matrix": [
+          [
+            94,
+            14,
+            0
+          ],
+          [
+            4,
+            154,
+            0
+          ],
+          [
+            0,
+            8,
+            86
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.9592,
+            "recall": 0.8704,
+            "f1-score": 0.9126,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.875,
+            "recall": 0.9747,
+            "f1-score": 0.9222,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 1.0,
+            "recall": 0.9149,
+            "f1-score": 0.9556,
+            "support": 94
+          },
+          "accuracy": 0.9278,
+          "macro avg": {
+            "precision": 0.9447,
+            "recall": 0.92,
+            "f1-score": 0.9301,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.9329,
+            "recall": 0.9278,
+            "f1-score": 0.928,
+            "support": 360
+          }
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.9111,
+        "macro_f1": 0.91,
+        "weighted_f1": 0.9108,
+        "macro_precision": 0.917,
+        "macro_recall": 0.9054,
+        "confusion_matrix": [
+          [
+            92,
+            12,
+            4
+          ],
+          [
+            4,
+            150,
+            4
+          ],
+          [
+            1,
+            7,
+            86
+          ]
+        ],
+        "classification_report": {
+          "Beginner": {
+            "precision": 0.9485,
+            "recall": 0.8519,
+            "f1-score": 0.8976,
+            "support": 108
+          },
+          "Intermediate": {
+            "precision": 0.8876,
+            "recall": 0.9494,
+            "f1-score": 0.9174,
+            "support": 158
+          },
+          "Advanced": {
+            "precision": 0.9149,
+            "recall": 0.9149,
+            "f1-score": 0.9149,
+            "support": 94
+          },
+          "accuracy": 0.9111,
+          "macro avg": {
+            "precision": 0.917,
+            "recall": 0.9054,
+            "f1-score": 0.91,
+            "support": 360
+          },
+          "weighted avg": {
+            "precision": 0.913,
+            "recall": 0.9111,
+            "f1-score": 0.9108,
+            "support": 360
+          }
+        }
+      },
+      "accuracy": 0.9111,
+      "macro_f1": 0.91,
+      "weighted_f1": 0.9108,
+      "macro_precision": 0.917,
+      "macro_recall": 0.9054,
+      "confusion_matrix": [
+        [
+          92,
+          12,
+          4
+        ],
+        [
+          4,
+          150,
+          4
+        ],
+        [
+          1,
+          7,
+          86
+        ]
+      ],
+      "classification_report": {
+        "Beginner": {
+          "precision": 0.9485,
+          "recall": 0.8519,
+          "f1-score": 0.8976,
+          "support": 108
+        },
+        "Intermediate": {
+          "precision": 0.8876,
+          "recall": 0.9494,
+          "f1-score": 0.9174,
+          "support": 158
+        },
+        "Advanced": {
+          "precision": 0.9149,
+          "recall": 0.9149,
+          "f1-score": 0.9149,
+          "support": 94
+        },
+        "accuracy": 0.9111,
+        "macro avg": {
+          "precision": 0.917,
+          "recall": 0.9054,
+          "f1-score": 0.91,
+          "support": 360
+        },
+        "weighted avg": {
+          "precision": 0.913,
+          "recall": 0.9111,
+          "f1-score": 0.9108,
+          "support": 360
+        }
+      },
+      "feature_importances": {
+        "previous_accuracy": 0.2617,
+        "topic_accuracy": 0.0972,
+        "num_attempts": 0.0817,
+        "avg_response_time": 0.252,
+        "completion_rate": 0.0263,
+        "learning_consistency": 0.0478,
+        "recent_improvement": 0.0389,
+        "topic_Food & Dining": 0.0029,
+        "topic_Grammar & Verbs": 0.0014,
+        "topic_Numbers & Time": 0.0018,
+        "topic_Spanish Basics": 0.002,
+        "topic_Travel & Places": 0.0014,
+        "previous_mastery_Advanced": 0.0431,
+        "previous_mastery_Beginner": 0.1013,
+        "previous_mastery_Intermediate": 0.0404
       }
     }
   },
   "kmeans_clustering": {
     "k": 3,
-    "inertia": 5438.45,
-    "silhouette_score": 0.2179,
+    "inertia": 4016.73,
+    "n_iterations": 21,
+    "silhouette_score": 0.2264,
+    "test_silhouette_score": 0.2277,
+    "clustering_features": [
+      "previous_accuracy",
+      "topic_accuracy",
+      "num_attempts",
+      "avg_response_time",
+      "completion_rate",
+      "learning_consistency",
+      "recent_improvement"
+    ],
     "clusters": {
       "0": "Rapid Fluent Achievers",
-      "1": "Steady Methodical Learners",
-      "2": "Struggling Foundation Needers"
-    }
-  }
+      "2": "Steady Methodical Learners",
+      "1": "Foundation-Building Learners"
+    },
+    "cluster_profiles": [
+      {
+        "cluster_id": 0,
+        "name": "Rapid Fluent Achievers",
+        "description": "High accuracy, fast response times, and strong consistency across Spanish topics.",
+        "train_count": 337,
+        "train_share_pct": 31.2,
+        "fluency_index": 0.7401,
+        "centroid_original_scale": {
+          "previous_accuracy": 0.856,
+          "topic_accuracy": 0.86,
+          "num_attempts": 1.089,
+          "avg_response_time": 9.556,
+          "completion_rate": 0.857,
+          "learning_consistency": 0.787,
+          "recent_improvement": 0.088
+        }
+      },
+      {
+        "cluster_id": 2,
+        "name": "Steady Methodical Learners",
+        "description": "Solid accuracy with moderate pacing and consistent steady progress.",
+        "train_count": 475,
+        "train_share_pct": 44.0,
+        "fluency_index": 0.5721,
+        "centroid_original_scale": {
+          "previous_accuracy": 0.69,
+          "topic_accuracy": 0.688,
+          "num_attempts": 1.516,
+          "avg_response_time": 16.477,
+          "completion_rate": 0.728,
+          "learning_consistency": 0.612,
+          "recent_improvement": 0.04
+        }
+      },
+      {
+        "cluster_id": 1,
+        "name": "Foundation-Building Learners",
+        "description": "Lower accuracy or slower response times; benefit most from structured review.",
+        "train_count": 268,
+        "train_share_pct": 24.8,
+        "fluency_index": 0.3901,
+        "centroid_original_scale": {
+          "previous_accuracy": 0.496,
+          "topic_accuracy": 0.497,
+          "num_attempts": 2.545,
+          "avg_response_time": 24.591,
+          "completion_rate": 0.654,
+          "learning_consistency": 0.483,
+          "recent_improvement": -0.028
+        }
+      }
+    ],
+    "elbow_analysis": [
+      {
+        "k": 2,
+        "inertia": 4813.79,
+        "silhouette_score": 0.3075
+      },
+      {
+        "k": 3,
+        "inertia": 4016.73,
+        "silhouette_score": 0.2264
+      },
+      {
+        "k": 4,
+        "inertia": 3703.29,
+        "silhouette_score": 0.2182
+      },
+      {
+        "k": 5,
+        "inertia": 3488.7,
+        "silhouette_score": 0.2043
+      }
+    ]
+  },
+  "recommendation_engine_note": "The personalized recommendation engine is deterministic rule-based application logic that consumes live ML mastery predictions, K-Means behavioral clusters, and learner history. It is NOT an additional trained machine learning model."
 }

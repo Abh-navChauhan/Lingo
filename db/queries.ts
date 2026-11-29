@@ -269,7 +269,16 @@ export const getUserLearningSessions = cache(async () => {
   const sessions = await db.query.userLearningSessions.findMany({
     where: eq(userLearningSessions.userId, userId),
     orderBy: [desc(userLearningSessions.completedAt)],
-    limit: 25,
+    limit: 50,
+  });
+
+  return sessions;
+});
+
+export const getAllRealLearningSessionsForAdmin = cache(async (limit = 100) => {
+  const sessions = await db.query.userLearningSessions.findMany({
+    orderBy: [desc(userLearningSessions.completedAt)],
+    limit,
   });
 
   return sessions;

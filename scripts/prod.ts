@@ -38,14 +38,14 @@ const main = async () => {
         .values([
           {
             courseId: course.id,
-            title: "Unit 1",
-            description: `Learn the basics of ${course.title}`,
+            title: "Spanish Basics",
+            description: `Learn foundational ${course.title} vocabulary and phrases`,
             order: 1,
           },
           {
             courseId: course.id,
-            title: "Unit 2",
-            description: `Learn intermediate ${course.title}`,
+            title: "Grammar & Verbs",
+            description: `Practice intermediate ${course.title} grammar and verbs`,
             order: 2,
           },
         ])

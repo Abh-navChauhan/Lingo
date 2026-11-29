@@ -6,9 +6,8 @@ import { desc, eq } from "drizzle-orm";
 
 import db from "@/db/drizzle";
 import { userLearningSessions, userEarnedPremium, lessons } from "@/db/schema";
-import { getUserLearningSessions, getUserEarnedPremium } from "@/db/queries";
-
-const ML_API_BASE = process.env.ML_API_URL || "http://127.0.0.1:8000";
+import { buildSessionMLPayload } from "@/lib/ml-features";
+import { evaluateSessionWithML } from "@/lib/ml-client";
 
 type RecordSessionParams = {
   lessonId: number;
@@ -31,12 +30,7 @@ export const recordLearningSession = async ({
     throw new Error("Unauthorized");
   }
 
-  // Calculate current session accuracy
-  const accuracyPct = totalChallenges > 0 
-    ? Math.round((correctChallenges / totalChallenges) * 100) 
-    : 100;
-
-  // Retrieve lesson context to determine curriculum topic
+  // Retrieve lesson + unit context to determine Spanish curriculum topic
   const lessonData = await db.query.lessons.findFirst({
     where: eq(lessons.id, lessonId),
     with: {
@@ -44,146 +38,134 @@ export const recordLearningSession = async ({
     },
   });
 
-  const topicName = lessonData?.unit?.title || "Spanish Basics";
+  const rawTopicName = lessonData?.unit?.title || lessonData?.title || "Spanish Basics";
 
-  // Fetch past session history for longitudinal features
+  // Fetch actual historical student sessions from PostgreSQL (never fabricated)
   const pastSessions = await db.query.userLearningSessions.findMany({
     where: eq(userLearningSessions.userId, userId),
     orderBy: [desc(userLearningSessions.completedAt)],
-    limit: 20,
+    limit: 25,
   });
 
-  // Calculate longitudinal ML features
-  let previousAccuracy = accuracyPct / 100;
-  let topicWiseAccuracy = accuracyPct / 100;
-  let consistency = 0.8;
-  let recentImprovement = 0.05;
-  let previousMastery = "Beginner";
-  const topicHistory: Record<str, number> = {};
-
-  if (pastSessions.length > 0) {
-    const totalPastAccuracy = pastSessions.reduce((acc, s) => acc + s.accuracy, 0);
-    previousAccuracy = totalPastAccuracy / (pastSessions.length * 100);
-
-    const sameTopicSessions = pastSessions.filter((s) => s.topic === topicName);
-    if (sameTopicSessions.length > 0) {
-      const topicAccSum = sameTopicSessions.reduce((acc, s) => acc + s.accuracy, 0);
-      topicWiseAccuracy = topicAccSum / (sameTopicSessions.length * 100);
-    }
-
-    // Consistency based on frequency of participation
-    consistency = Math.min(0.5 + pastSessions.length * 0.08, 1.0);
-
-    // Calculate recent improvement trend from last 3 sessions
-    if (pastSessions.length >= 2) {
-      const recentAcc = pastSessions.slice(0, 3).reduce((acc, s) => acc + s.accuracy, 0) / Math.min(3, pastSessions.length);
-      const olderAcc = pastSessions.slice(3, 8).length > 0
-        ? pastSessions.slice(3, 8).reduce((acc, s) => acc + s.accuracy, 0) / pastSessions.slice(3, 8).length
-        : recentAcc;
-      recentImprovement = Math.max(-0.3, Math.min(0.4, (recentAcc - olderAcc) / 100));
-    }
-
-    if (pastSessions[0].predictedMastery) {
-      previousMastery = pastSessions[0].predictedMastery;
-    }
-
-    // Populate topic history dictionary
-    pastSessions.forEach((s) => {
-      if (!topicHistory[s.topic]) {
-        topicHistory[s.topic] = s.accuracy / 100;
-      }
-    });
-  }
-  topicHistory[topicName] = accuracyPct / 100;
-
-  // Prepare structured payload for FastAPI ML microservice
-  const mlPayload = {
-    student_id: userId,
-    topic: topicName,
-    previous_accuracy: Math.min(1.0, Math.max(0.0, previousAccuracy)),
-    topic_wise_accuracy: Math.min(1.0, Math.max(0.0, topicWiseAccuracy)),
-    number_of_attempts: Math.max(1, attempts),
-    avg_response_time: Math.max(1.0, avgResponseTime),
-    completion_rate: 1.0,
-    learning_consistency: Math.min(1.0, Math.max(0.1, consistency)),
-    recent_improvement: Math.min(0.5, Math.max(-0.5, recentImprovement)),
-    previous_mastery: previousMastery,
-    topic_history: topicHistory,
-  };
-
-  let mlResponse = null;
-  try {
-    const res = await fetch(`${ML_API_BASE}/evaluate-session`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(mlPayload),
-      signal: AbortSignal.timeout(4000), // 4s timeout prevents hanging
-    });
-
-    if (res.ok) {
-      mlResponse = await res.json();
-    }
-  } catch (error) {
-    console.warn("ML API unavailable or timed out; falling back to local heuristic.", error);
-  }
-
-  // Fallback heuristic if ML service is temporarily down
-  const predictedMastery = mlResponse?.prediction?.predicted_mastery || (
-    accuracyPct >= 85 ? "Advanced" : accuracyPct >= 65 ? "Intermediate" : "Beginner"
+  const { accuracyPct, payload } = buildSessionMLPayload(
+    {
+      userId,
+      rawTopicName,
+      totalChallenges,
+      correctChallenges,
+      attempts,
+      avgResponseTime,
+    },
+    pastSessions
   );
-  const confidence = mlResponse?.prediction?.confidence 
-    ? Math.round(mlResponse.prediction.confidence * 100) 
-    : 85;
-  const clusterLabel = mlResponse?.prediction?.cluster_label || "Steady Consistent Learner";
 
-  // 1. Persist session telemetry into Neon PostgreSQL
+  // Call the real handwritten Python SML microservice
+  const mlResult = await evaluateSessionWithML(
+    payload as unknown as Record<string, unknown>
+  );
+
+  if (!mlResult.ok) {
+    // Rule 5 & 10: Never fabricate ML predictions when the backend is unavailable.
+    // Still persist raw factual quiz telemetry so no real student data is lost.
+    await db.insert(userLearningSessions).values({
+      userId,
+      lessonId,
+      dataSource: "real_student",
+      topic: payload.topic,
+      accuracy: accuracyPct,
+      totalChallenges,
+      correctChallenges,
+      attempts: payload.num_attempts,
+      avgResponseTime: Math.round(payload.avg_response_time),
+      predictedMastery: null,
+      confidence: null,
+      clusterLabel: null,
+      modelUsed: null,
+      probabilitiesJson: null,
+      recommendationAction: null,
+      recommendationRationale: null,
+      isColdStart: payload.is_cold_start,
+    });
+
+    revalidatePath("/learn");
+    revalidatePath("/intelligence");
+
+    return {
+      success: true,
+      mlServiceStatus: "unavailable" as const,
+      mlError: mlResult.error,
+      accuracyPct,
+      topic: payload.topic,
+      isColdStart: payload.is_cold_start,
+      predictedMastery: null,
+      confidence: null,
+      probabilities: null,
+      clusterLabel: null,
+      clusterDescription: null,
+      modelUsed: null,
+      featureContributions: [],
+      recommendations: null,
+      premiumEligibility: null,
+      activePremium: false,
+    };
+  }
+
+  const { prediction, recommendations, premium_eligibility: premiumInfo } = mlResult.data;
+  const predictedMastery = prediction.predicted_mastery;
+  const confidence = Math.round(prediction.confidence * 100);
+  const clusterLabel = prediction.cluster_name;
+
+  // 1. Persist real student session + live ML outputs into PostgreSQL
   await db.insert(userLearningSessions).values({
     userId,
     lessonId,
-    topic: topicName,
+    dataSource: "real_student",
+    topic: payload.topic,
     accuracy: accuracyPct,
     totalChallenges,
     correctChallenges,
-    attempts,
-    avgResponseTime: Math.round(avgResponseTime),
+    attempts: payload.num_attempts,
+    avgResponseTime: Math.round(payload.avg_response_time),
     predictedMastery,
     confidence,
     clusterLabel,
+    modelUsed: prediction.model_used,
+    probabilitiesJson: JSON.stringify(prediction.probabilities),
+    recommendationAction: recommendations.recommended_action,
+    recommendationRationale: recommendations.rationale,
+    isColdStart: payload.is_cold_start,
   });
 
-  // 2. Persist Earned Premium eligibility into Neon PostgreSQL
-  const premiumInfo = mlResponse?.premium_eligibility || {
-    is_eligible: predictedMastery === "Advanced",
-    tier: predictedMastery === "Advanced" ? "7_DAY_LEGENDARY_PASS" : "FOUNDATION_FREE",
-    duration_days: predictedMastery === "Advanced" ? 7 : 0,
-    progress_percentage: predictedMastery === "Advanced" ? 100 : 65,
-    explanation: `Demonstrated ${predictedMastery} mastery with ${accuracyPct}% quiz accuracy.`,
-  };
-
+  // 2. Persist merit-based Earned Premium status
   const existingPremium = await db.query.userEarnedPremium.findFirst({
     where: eq(userEarnedPremium.userId, userId),
   });
 
-  let unlockedAt = existingPremium?.unlockedAt;
-  let expiresAt = existingPremium?.expiresAt;
+  let unlockedAt = existingPremium?.unlockedAt ?? null;
+  let expiresAt = existingPremium?.expiresAt ?? null;
 
   if (premiumInfo.is_eligible && (!expiresAt || expiresAt.getTime() < Date.now())) {
     unlockedAt = new Date();
-    expiresAt = new Date(Date.now() + (premiumInfo.duration_days || 7) * 24 * 60 * 60 * 1000);
+    expiresAt = new Date(
+      Date.now() + (premiumInfo.duration_days || 3) * 24 * 60 * 60 * 1000
+    );
   }
 
   if (existingPremium) {
-    await db.update(userEarnedPremium).set({
-      isEligible: premiumInfo.is_eligible,
-      tier: premiumInfo.tier,
-      predictedMastery,
-      masteryConfidence: confidence,
-      clusterLabel,
-      unlockedAt,
-      expiresAt,
-      unlockedReason: premiumInfo.explanation,
-      progressPercentage: premiumInfo.progress_percentage || 50,
-    }).where(eq(userEarnedPremium.userId, userId));
+    await db
+      .update(userEarnedPremium)
+      .set({
+        isEligible: premiumInfo.is_eligible,
+        tier: premiumInfo.tier,
+        predictedMastery,
+        masteryConfidence: confidence,
+        clusterLabel,
+        unlockedAt,
+        expiresAt,
+        unlockedReason: premiumInfo.explanation,
+        progressPercentage: premiumInfo.progress_percentage,
+      })
+      .where(eq(userEarnedPremium.userId, userId));
   } else {
     await db.insert(userEarnedPremium).values({
       userId,
@@ -195,27 +177,31 @@ export const recordLearningSession = async ({
       unlockedAt,
       expiresAt,
       unlockedReason: premiumInfo.explanation,
-      progressPercentage: premiumInfo.progress_percentage || 50,
+      progressPercentage: premiumInfo.progress_percentage,
     });
   }
 
   revalidatePath("/learn");
   revalidatePath("/shop");
   revalidatePath("/intelligence");
+  revalidatePath("/admin/analytics");
 
   return {
     success: true,
+    mlServiceStatus: "connected" as const,
+    mlError: null,
+    accuracyPct,
+    topic: payload.topic,
+    isColdStart: payload.is_cold_start,
     predictedMastery,
     confidence,
+    probabilities: prediction.probabilities,
     clusterLabel,
-    recommendations: mlResponse?.recommendations || {
-      recommended_action: predictedMastery === "Advanced" ? "ACCELERATED_CHALLENGE" : "TARGETED_PRACTICE",
-      recommended_difficulty: predictedMastery === "Advanced" ? "MASTERY" : "STANDARD",
-      rationale: `Model confirmed ${predictedMastery} level. Next unit calibrated accordingly.`,
-      next_suggested_lesson: `${topicName} - Adaptive Followup`,
-    },
+    clusterDescription: prediction.cluster_description,
+    modelUsed: prediction.model_used,
+    featureContributions: prediction.feature_contributions,
+    recommendations,
     premiumEligibility: premiumInfo,
-    activePremium: expiresAt && expiresAt.getTime() > Date.now(),
+    activePremium: Boolean(expiresAt && expiresAt.getTime() > Date.now()),
   };
 };
-
