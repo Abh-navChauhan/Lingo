@@ -10,7 +10,11 @@ const AdminAnalyticsPage = async () => {
     redirect("/");
   }
 
-  return <AdminAnalyticsClient />;
+  return (
+    <div className="lingo-inner-app">
+      <AdminAnalyticsClient />
+    </div>
+  );
 };
 
 export default AdminAnalyticsPage;

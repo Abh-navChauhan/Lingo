@@ -43,7 +43,7 @@ export const List = ({ courses, activeCourseId }: Props) => {
 
   if (courses.length === 0) {
     return (
-      <div className="mt-6 border-2 border-dashed border-neutral-200 rounded-2xl p-8 bg-neutral-50/70 flex flex-col items-center text-center gap-y-4">
+      <div className="mt-6 border border-dashed border-[#163829]/25 rounded-2xl p-8 bg-[#EFE3CE] flex flex-col items-center text-center gap-y-4">
         <div className="relative flex items-center justify-center">
           <Image
             src="/mascot.svg"
@@ -56,7 +56,7 @@ export const List = ({ courses, activeCourseId }: Props) => {
           </div>
         </div>
         <div className="space-y-1.5 max-w-md">
-          <h2 className="text-lg font-extrabold text-neutral-800">
+          <h2 className="font-serif text-2xl font-normal text-[#163829] tracking-[-0.01em]">
             No Language Courses Available Yet
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">

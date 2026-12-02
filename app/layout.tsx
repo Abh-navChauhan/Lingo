@@ -1,15 +1,29 @@
 import type { Metadata } from "next";
-import { Nunito } from "next/font/google";
-import { ClerkProvider } from '@clerk/nextjs'
+import { DM_Sans, DM_Serif_Display, Instrument_Serif } from "next/font/google";
+import { ClerkProvider } from "@clerk/nextjs";
 import { Toaster } from "@/components/ui/sonner";
 import { ExitModal } from "@/components/modals/exit-modal";
-import { HeartsModal } from "@/components/modals/hearts-modal";
 import { PracticeModal } from "@/components/modals/practice-modal";
 import "./globals.css";
 
-const font = Nunito({
+const dmSans = DM_Sans({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-sans",
+});
+
+const dmSerifDisplay = DM_Serif_Display({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-editorial",
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-app-serif",
 });
 
 export const metadata: Metadata = {
@@ -25,11 +39,15 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider>
-      <html lang="en">
-        <body className={`${font.className} bg-[#F8FAFC] text-slate-900 antialiased`}>
+      <html
+        lang="en"
+        className={`${dmSans.variable} ${dmSerifDisplay.variable} ${instrumentSerif.variable}`}
+      >
+        <body
+          className={`${dmSans.className} bg-[#E6D5B8] text-black antialiased selection:bg-[#163829] selection:text-[#E6D5B8]`}
+        >
           <Toaster />
           <ExitModal />
-          <HeartsModal />
           <PracticeModal />
           {children}
         </body>

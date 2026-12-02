@@ -1,5 +1,5 @@
 import { useKey, useMedia } from "react-use";
-import { CheckCircle, XCircle } from "lucide-react";
+import { CheckCircle2, XCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ type Props = {
   status: "correct" | "wrong" | "none" | "completed";
   disabled?: boolean;
   lessonId?: number;
+  correctAnswer?: string | null;
 };
 
 export const Footer = ({
@@ -16,49 +17,44 @@ export const Footer = ({
   status,
   disabled,
   lessonId,
+  correctAnswer,
 }: Props) => {
   useKey("Enter", onCheck, {}, [onCheck]);
-  const isMobile = useMedia("(max-width: 1024px)");
+  const isMobile = useMedia("(max-width: 1024px)", false);
 
   return (
     <footer
       className={cn(
-        "min-h-[92px] lg:min-h-[116px] border-t transition-colors duration-200 bg-white",
-        status === "correct" && "border-emerald-200 bg-emerald-50",
-        status === "wrong" && "border-rose-200 bg-rose-50"
+        "min-h-[84px] lg:min-h-[96px] border-t border-[#163829]/15 transition-colors duration-200 bg-[#EFE3CE]",
+        status === "correct" && "border-[#163829]/30 bg-[#DFD0B2]",
+        status === "wrong" && "border-rose-300 bg-rose-100/80"
       )}
     >
-      <div className="max-w-[960px] h-full mx-auto flex items-center justify-between gap-4 px-4 sm:px-8 py-4">
+      <div className="max-w-[780px] h-full mx-auto flex items-center justify-between gap-4 px-5 sm:px-8 py-4">
         {status === "correct" && (
-          <div className="text-emerald-700 font-extrabold text-base lg:text-xl flex items-center gap-x-3 animate-fade-in">
-            <span className="p-2 rounded-full bg-emerald-100 text-emerald-600">
-              <CheckCircle className="h-6 w-6 lg:h-7 lg:w-7" />
-            </span>
-            <div>
-              <p>Nicely done!</p>
-              <p className="text-xs font-semibold text-emerald-600 hidden sm:block">
-                Press Enter or click Next Question to continue.
-              </p>
-            </div>
+          <div className="text-[#163829] font-bold text-base lg:text-lg flex items-center gap-x-2.5 animate-fade-in">
+            <CheckCircle2 className="h-6 w-6 text-[#163829] shrink-0" />
+            <span>Correct!</span>
           </div>
         )}
         {status === "wrong" && (
-          <div className="text-rose-700 font-extrabold text-base lg:text-xl flex items-center gap-x-3 animate-fade-in">
-            <span className="p-2 rounded-full bg-rose-100 text-rose-600">
-              <XCircle className="h-6 w-6 lg:h-7 lg:w-7" />
-            </span>
+          <div className="text-rose-800 font-bold text-sm sm:text-base flex items-center gap-x-2.5 animate-fade-in">
+            <XCircle className="h-6 w-6 text-rose-600 shrink-0" />
             <div>
-              <p>Not quite — try again!</p>
-              <p className="text-xs font-semibold text-rose-600 hidden sm:block">
-                Review your selection carefully before checking.
-              </p>
+              <p>Incorrect answer submitted</p>
+              {correctAnswer && (
+                <p className="text-xs font-semibold text-rose-700">
+                  Correct answer: <span className="font-extrabold">{correctAnswer}</span>
+                </p>
+              )}
             </div>
           </div>
         )}
         {status === "completed" && (
           <Button
             variant="default"
-            size={isMobile ? "sm" : "lg"}
+            size={isMobile ? "sm" : "default"}
+            className="rounded-full px-5"
             onClick={() => (window.location.href = `/lesson/${lessonId}`)}
           >
             Practice again
@@ -66,14 +62,13 @@ export const Footer = ({
         )}
         <Button
           disabled={disabled}
-          className="ml-auto min-w-[132px]"
+          className="ml-auto rounded-full px-7"
           onClick={onCheck}
-          size={isMobile ? "sm" : "lg"}
+          size={isMobile ? "default" : "lg"}
           variant={status === "wrong" ? "danger" : "secondary"}
         >
-          {status === "none" && "Check Answer"}
-          {status === "correct" && "Next Question"}
-          {status === "wrong" && "Try Again"}
+          {status === "none" && "Submit"}
+          {(status === "correct" || status === "wrong") && "Continue"}
           {status === "completed" && "Back to Learn"}
         </Button>
       </div>

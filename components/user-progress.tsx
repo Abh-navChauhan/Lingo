@@ -41,15 +41,6 @@ export const UserProgress = ({
             <span>{points}</span>
           </Button>
         </Link>
-        <Link href="/shop">
-          <Button variant="ghost" size="sm" className="text-rose-600 font-extrabold px-2.5 gap-x-1.5">
-            <Image src="/heart.svg" height={20} width={20} alt="Hearts" />
-            {hasActiveSubscription 
-              ? <InfinityIcon className="h-4 w-4 stroke-[3]" /> 
-              : <span>{hearts}</span>
-            }
-          </Button>
-        </Link>
       </div>
     </div>
   );

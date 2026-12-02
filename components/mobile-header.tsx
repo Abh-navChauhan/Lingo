@@ -9,19 +9,19 @@ type Props = {
 
 export const MobileHeader = ({ isAdminUser = false }: Props) => {
   return (
-    <nav className="lg:hidden px-4 h-[58px] flex items-center justify-between bg-white/95 backdrop-blur border-b border-slate-200 fixed top-0 w-full z-50">
-      <div className="flex items-center gap-x-3">
+    <nav className="lg:hidden px-4 h-[56px] flex items-center justify-between bg-[#E6D5B8]/95 backdrop-blur border-b border-[#163829]/15 fixed top-0 w-full z-50">
+      <div className="flex items-center gap-x-2.5">
         <MobileSidebar isAdminUser={isAdminUser} />
         <Link href="/learn" className="flex items-center gap-x-2">
-          <Image src="/mascot.svg" height={28} width={28} alt="Lingo" />
-          <span className="text-lg font-black text-emerald-700 tracking-tight">
+          <Image src="/mascot.svg" height={26} width={26} alt="Lingo" />
+          <span className="font-serif text-2xl font-normal text-[#163829] tracking-[-0.01em]">
             Lingo
           </span>
         </Link>
       </div>
       <Link
         href="/intelligence"
-        className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-200/80 px-2.5 py-1 rounded-full"
+        className="text-xs font-bold text-[#E6D5B8] bg-[#163829] hover:bg-[#1E4B37] px-3 py-1 rounded-full transition-colors"
       >
         Insights
       </Link>

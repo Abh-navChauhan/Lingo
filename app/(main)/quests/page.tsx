@@ -1,93 +1,61 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
+import { Zap } from "lucide-react";
 
-import { FeedWrapper } from "@/components/feed-wrapper";
-import { UserProgress } from "@/components/user-progress";
-import { StickyWrapper } from "@/components/sticky-wrapper";
-import { getUserProgress, getUserSubscription } from "@/db/queries";
+import { getUserProgress } from "@/db/queries";
 import { Progress } from "@/components/ui/progress";
-import { Promo } from "@/components/promo";
 import { quests } from "@/constants";
 
 const QuestsPage = async () => {
-  const userProgressData = getUserProgress();
-  const userSubscriptionData = getUserSubscription();
-
-  const [
-    userProgress,
-    userSubscription,
-  ] = await Promise.all([
-    userProgressData,
-    userSubscriptionData,
-  ]);
+  const userProgress = await getUserProgress();
 
   if (!userProgress || !userProgress.activeCourse) {
     redirect("/courses");
   }
 
-  const isPro = !!userSubscription?.isActive;
-
-  return ( 
-    <div className="flex flex-col lg:flex-row-reverse gap-8 lg:gap-10">
-      <StickyWrapper>
-        <UserProgress
-          activeCourse={userProgress.activeCourse}
-          hearts={userProgress.hearts}
-          points={userProgress.points}
-          hasActiveSubscription={isPro}
-        />
-        {!isPro && (
-          <Promo />
-        )}
-      </StickyWrapper>
-      <FeedWrapper>
-        <div className="w-full rounded-3xl border border-slate-200/90 bg-white p-6 shadow-sm flex flex-col items-center">
-          <Image
-            src="/quests.svg"
-            alt="Quests"
-            height={72}
-            width={72}
-          />
-          <h1 className="text-center font-black text-slate-900 text-2xl mt-4 mb-2">
-            Learning Quests
+  return (
+    <div className="max-w-[760px] mx-auto space-y-8 pb-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-black/65">Milestones</p>
+          <h1 className="font-serif text-[36px] sm:text-[44px] font-normal text-[#163829] tracking-[-0.015em] leading-[1.08]">
+            Daily quests
           </h1>
-          <p className="text-slate-500 text-center text-sm mb-6">
-            Earn XP by completing Spanish lessons and spaced reviews to reach milestone goals.
+          <p className="text-sm text-black/70">
+            Earn XP across lessons and reviews to unlock each milestone.
           </p>
-          <ul className="w-full divide-y divide-slate-100">
-            {quests.map((quest) => {
-              const progress = Math.min(100, Math.round((userProgress.points / quest.value) * 100));
-
-              return (
-                <li
-                  className="flex items-center w-full py-4 gap-x-4"
-                  key={quest.title}
-                >
-                  <Image
-                    src="/points.svg"
-                    alt="Points"
-                    width={48}
-                    height={48}
-                  />
-                  <div className="flex flex-col gap-y-2 w-full">
-                    <div className="flex items-center justify-between">
-                      <p className="text-slate-800 text-base font-extrabold">
-                        {quest.title}
-                      </p>
-                      <span className="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                        {progress}%
-                      </span>
-                    </div>
-                    <Progress value={progress} className="h-2.5" />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
-      </FeedWrapper>
+
+        <span className="inline-flex items-center gap-x-1.5 rounded-full bg-[#EFE3CE] border border-[#163829]/20 px-3.5 py-1.5 text-xs font-bold text-black">
+          <Zap className="h-3.5 w-3.5 text-[#163829]" />
+          {userProgress.points} XP earned
+        </span>
+      </header>
+
+      <section className="rounded-3xl bg-[#EFE3CE] border border-[#163829]/15 divide-y divide-[#163829]/10">
+        {quests.map((quest) => {
+          const progress = Math.min(
+            100,
+            Math.round((userProgress.points / quest.value) * 100)
+          );
+
+          return (
+            <div key={quest.title} className="p-5 sm:px-6 space-y-2.5">
+              <div className="flex items-center justify-between text-sm">
+                <p className="font-bold text-black">{quest.title}</p>
+                <span className="text-xs font-bold text-[#163829]">
+                  {progress}%
+                </span>
+              </div>
+              <Progress
+                value={progress}
+                className="h-2 bg-[#163829]/15 [&>div]:bg-[#163829]"
+              />
+            </div>
+          );
+        })}
+      </section>
     </div>
   );
 };
- 
+
 export default QuestsPage;

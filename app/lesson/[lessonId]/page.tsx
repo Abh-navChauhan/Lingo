@@ -5,6 +5,8 @@ import { loadAdaptiveLearnerContext } from "@/lib/adaptive-server";
 
 import { Quiz } from "../quiz";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   params: {
     lessonId: number;
@@ -18,10 +20,11 @@ const LessonIdPage = async ({
   params,
   searchParams,
 }: Props) => {
-  const lessonData = getLesson(params.lessonId);
+  const numericLessonId = Number(params.lessonId);
+  const lessonData = getLesson(numericLessonId);
   const userProgressData = getUserProgress();
   const userSubscriptionData = getUserSubscription();
-  const adaptiveData = loadAdaptiveLearnerContext(Number(params.lessonId));
+  const adaptiveData = loadAdaptiveLearnerContext(numericLessonId);
 
   const [
     lesson,

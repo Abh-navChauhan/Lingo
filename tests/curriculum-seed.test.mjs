@@ -118,19 +118,19 @@ test("First seed inserts exact Spanish curriculum; second seed is 100% idempoten
   assert.equal(fakeDb.writeCount, 0);
   assert.equal(fakeDb.courses.length, 0);
   assert.equal(drySummary.courses.inserted, 1);
-  assert.equal(drySummary.units.inserted, 2);
-  assert.equal(drySummary.lessons.inserted, 10);
-  assert.equal(drySummary.challenges.inserted, 80);
-  assert.equal(drySummary.challengeOptions.inserted, 240);
+  assert.equal(drySummary.units.inserted, 5);
+  assert.equal(drySummary.lessons.inserted, 25);
+  assert.equal(drySummary.challenges.inserted, 200);
+  assert.equal(drySummary.challengeOptions.inserted, 600);
 
   // 1. First execution inserts expected curriculum
   const firstRun = await seedSpanishCurriculum(fakeDb.asStore(), { dryRun: false });
   assert.equal(firstRun.destructiveOperationsExecuted, 0);
   assert.equal(fakeDb.courses.length, 1);
-  assert.equal(fakeDb.units.length, 2);
-  assert.equal(fakeDb.lessons.length, 10);
-  assert.equal(fakeDb.challenges.length, 80);
-  assert.equal(fakeDb.challengeOptions.length, 240);
+  assert.equal(fakeDb.units.length, 5);
+  assert.equal(fakeDb.lessons.length, 25);
+  assert.equal(fakeDb.challenges.length, 200);
+  assert.equal(fakeDb.challengeOptions.length, 600);
 
   const courseIdAfterFirst = fakeDb.courses[0].id;
   const writesAfterFirst = fakeDb.writeCount;
@@ -140,13 +140,13 @@ test("First seed inserts exact Spanish curriculum; second seed is 100% idempoten
   assert.equal(secondRun.courses.inserted, 0);
   assert.equal(secondRun.courses.reused, 1);
   assert.equal(secondRun.units.inserted, 0);
-  assert.equal(secondRun.units.reused, 2);
+  assert.equal(secondRun.units.reused, 5);
   assert.equal(secondRun.lessons.inserted, 0);
-  assert.equal(secondRun.lessons.reused, 10);
+  assert.equal(secondRun.lessons.reused, 25);
   assert.equal(secondRun.challenges.inserted, 0);
-  assert.equal(secondRun.challenges.reused, 80);
+  assert.equal(secondRun.challenges.reused, 200);
   assert.equal(secondRun.challengeOptions.inserted, 0);
-  assert.equal(secondRun.challengeOptions.reused, 240);
+  assert.equal(secondRun.challengeOptions.reused, 600);
   assert.equal(fakeDb.writeCount, writesAfterFirst);
   assert.equal(fakeDb.courses[0].id, courseIdAfterFirst);
 
@@ -168,6 +168,50 @@ test("First seed inserts exact Spanish curriculum; second seed is 100% idempoten
     assert.equal(correctCount, 1, `Challenge ${ch.id} should have exactly 1 correct option`);
   }
 
-  // Verify curriculum matches preserved 2-unit Spanish structure
-  assert.equal(SPANISH_CURRICULUM_SPEC[0].units.map((u) => u.title).join(","), "Spanish Basics,Grammar & Verbs");
+  // Verify curriculum covers all 5 canonical Spanish ML topics
+  assert.equal(
+    SPANISH_CURRICULUM_SPEC[0].units.map((u) => u.title).join(","),
+    "Spanish Basics,Grammar & Verbs,Food & Dining,Travel & Places,Numbers & Time"
+  );
+
+  // Verify every lesson across all 5 units has a distinct set of questions
+  const lessonSignatures = new Set();
+  for (const unit of SPANISH_CURRICULUM_SPEC[0].units) {
+    for (const lesson of unit.lessons) {
+      const sig = lesson.challenges.map((c) => c.question).join("|");
+      assert.ok(
+        !lessonSignatures.has(sig),
+        `Duplicate question set found in ${unit.title} -> ${lesson.title}`
+      );
+      lessonSignatures.add(sig);
+    }
+  }
+  assert.equal(lessonSignatures.size, 25);
+
+  // Easy & Medium SELECT questions (order <= 6) include valid local reference images; Hard/ASSIST questions have no images
+  for (const unit of SPANISH_CURRICULUM_SPEC[0].units) {
+    for (const lesson of unit.lessons) {
+      for (const ch of lesson.challenges) {
+        const shouldHaveImage = ch.order <= 6 && ch.type === "SELECT";
+        if (shouldHaveImage) {
+          for (const opt of ch.options) {
+            assert.ok(
+              opt.imageSrc,
+              `Easy/Medium option "${opt.text}" in ${unit.title} -> ${lesson.title} Q${ch.order} must have a reference image`
+            );
+            const imgPath = path.join(ROOT_DIR, "public", opt.imageSrc.replace(/^\//, ""));
+            assert.ok(fs.existsSync(imgPath), `Missing image asset: ${opt.imageSrc}`);
+          }
+        } else {
+          for (const opt of ch.options) {
+            assert.equal(
+              opt.imageSrc ?? null,
+              null,
+              `Hard/ASSIST option "${opt.text}" in ${unit.title} -> ${lesson.title} Q${ch.order} should not show an image`
+            );
+          }
+        }
+      }
+    }
+  }
 });

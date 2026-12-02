@@ -14,12 +14,11 @@ type Props = {
   selected?: boolean;
   onClick: () => void;
   disabled?: boolean;
-  status?: "correct" | "wrong" | "none",
+  status?: "correct" | "wrong" | "none";
   type: typeof challenges.$inferSelect["type"];
 };
 
 export const Card = ({
-  id,
   imageSrc,
   audioSrc,
   text,
@@ -34,7 +33,6 @@ export const Card = ({
 
   const handleClick = useCallback(() => {
     if (disabled) return;
-
     controls.play();
     onClick();
   }, [disabled, onClick, controls]);
@@ -53,47 +51,59 @@ export const Card = ({
         }
       }}
       className={cn(
-        "h-full rounded-2xl border-2 border-b-4 bg-white p-4 lg:p-5 cursor-pointer transition-all duration-150 hover:border-slate-300 hover:bg-slate-50/70 active:border-b-2 active:translate-y-[1px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500",
-        selected && "border-sky-400 bg-sky-50 hover:bg-sky-50 shadow-xs",
-        selected && status === "correct"
-          && "border-emerald-400 bg-emerald-50 hover:bg-emerald-50",
-        selected && status === "wrong"
-          && "border-rose-400 bg-rose-50 hover:bg-rose-50",
+        "h-full rounded-2xl border border-[#163829]/20 bg-[#EFE3CE] p-4 lg:p-5 cursor-pointer transition-all duration-150 hover:border-[#163829]/50 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#163829]/40",
+        selected && "border-[#163829] ring-1 ring-[#163829]/25 bg-[#163829]/10",
+        selected &&
+          status === "correct" &&
+          "border-[#163829] ring-1 ring-[#163829]/30 bg-[#163829]/15",
+        selected &&
+          status === "wrong" &&
+          "border-rose-600 ring-1 ring-rose-600/20 bg-rose-100/70",
         disabled && "pointer-events-none",
         type === "ASSIST" && "lg:p-4 w-full"
       )}
     >
       {audio}
       {imageSrc && (
-        <div
-          className="relative aspect-square mb-4 max-h-[80px] lg:max-h-[140px] w-full"
-        >
-          <Image src={imageSrc} fill alt={text} className="object-contain" />
+        <div className="mb-4 flex items-center justify-center">
+          <Image
+            src={imageSrc}
+            alt={text}
+            width={96}
+            height={96}
+            unoptimized
+            className="h-20 w-20 lg:h-24 lg:w-24 object-contain"
+          />
         </div>
       )}
-      <div className={cn(
-        "flex items-center justify-between gap-x-3",
-        type === "ASSIST" && "flex-row-reverse",
-      )}>
+      <div
+        className={cn(
+          "flex items-center justify-between gap-x-3",
+          type === "ASSIST" && "flex-row-reverse"
+        )}
+      >
         {type === "ASSIST" && <div />}
-        <p className={cn(
-          "text-slate-700 font-bold text-sm lg:text-base",
-          selected && "text-sky-700",
-          selected && status === "correct"
-            && "text-emerald-700",
-          selected && status === "wrong"
-            && "text-rose-700",
-        )}>
+        <p
+          className={cn(
+            "text-black font-bold text-sm lg:text-base",
+            selected && status === "correct" && "text-[#163829]",
+            selected && status === "wrong" && "text-rose-800"
+          )}
+        >
           {text}
         </p>
-        <div className={cn(
-          "w-7 h-7 border border-slate-200 bg-slate-50 flex items-center justify-center rounded-lg text-slate-400 text-xs font-extrabold shrink-0",
-          selected && "border-sky-300 bg-white text-sky-600",
-          selected && status === "correct"
-            && "border-emerald-400 bg-white text-emerald-600",
-          selected && status === "wrong"
-            && "border-rose-400 bg-white text-rose-600",
-        )}>
+        <div
+          className={cn(
+            "w-6 h-6 border border-[#163829]/25 bg-[#E6D5B8] flex items-center justify-center rounded-md text-black/65 text-xs font-bold shrink-0",
+            selected && "border-[#163829] bg-[#163829] text-[#E6D5B8]",
+            selected &&
+              status === "correct" &&
+              "border-[#163829] bg-[#163829] text-[#E6D5B8]",
+            selected &&
+              status === "wrong" &&
+              "border-rose-500 bg-rose-600 text-white"
+          )}
+        >
           {shortcut}
         </div>
       </div>

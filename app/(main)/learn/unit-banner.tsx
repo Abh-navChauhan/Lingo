@@ -1,7 +1,5 @@
 import Link from "next/link";
-import { NotebookText } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 
 type Props = {
   order: number;
@@ -9,6 +7,7 @@ type Props = {
   description: string;
   completedLessons: number;
   totalLessons: number;
+  continueHref?: string;
 };
 
 export const UnitBanner = ({
@@ -17,29 +16,25 @@ export const UnitBanner = ({
   description,
   completedLessons,
   totalLessons,
+  continueHref = "/lesson",
 }: Props) => {
   return (
-    <div className="w-full rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 p-5 text-white shadow-sm flex flex-wrap items-center justify-between gap-4">
-      <div className="space-y-1">
-        <div className="flex items-center gap-x-2 text-xs font-extrabold uppercase tracking-wider text-emerald-100">
-          <span>Unit {order}</span>
-          <span>&bull;</span>
-          <span>
-            {completedLessons}/{totalLessons} completed
-          </span>
-        </div>
-        <h3 className="text-xl font-black tracking-tight">{title}</h3>
-        <p className="text-sm text-emerald-50">{description}</p>
+    <div className="w-full pb-4 mb-2 border-b border-[#163829]/15 flex flex-wrap items-end justify-between gap-3">
+      <div className="space-y-0.5">
+        <p className="text-xs font-bold text-[#163829]">
+          Unit {order} · {completedLessons} of {totalLessons} completed
+        </p>
+        <h3 className="font-serif text-[26px] sm:text-[30px] font-normal text-[#163829] tracking-[-0.01em] leading-[1.15]">
+          {title}
+        </h3>
+        <p className="text-sm text-black/65">{description}</p>
       </div>
-      <Link href="/lesson">
-        <Button
-          size="default"
-          variant="default"
-          className="bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50 font-extrabold gap-x-2"
-        >
-          <NotebookText className="h-4 w-4" />
-          Continue Unit
-        </Button>
+      <Link
+        href={continueHref}
+        className="inline-flex items-center gap-x-1.5 text-xs font-bold text-black hover:text-[#163829] transition-colors"
+      >
+        <span>Start unit</span>
+        <ArrowRight className="h-3.5 w-3.5" />
       </Link>
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Crown, Lock, Star } from "lucide-react";
+import { Check, Crown, Lock, Play } from "lucide-react";
 import { CircularProgressbarWithChildren } from "react-circular-progressbar";
 
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ type Props = {
   totalCount: number;
   locked?: boolean;
   current?: boolean;
+  unlockedNext?: boolean;
   percentage: number;
 };
 
@@ -26,13 +27,13 @@ export const LessonButton = ({
   totalCount,
   locked,
   current,
-  percentage
+  unlockedNext,
+  percentage,
 }: Props) => {
   const cycleLength = 8;
   const cycleIndex = index % cycleLength;
 
   let indentationLevel;
-
   if (cycleIndex <= 2) {
     indentationLevel = cycleIndex;
   } else if (cycleIndex <= 4) {
@@ -43,20 +44,17 @@ export const LessonButton = ({
     indentationLevel = cycleIndex - 8;
   }
 
-  const rightPosition = indentationLevel * 32;
-
+  const rightPosition = indentationLevel * 28;
   const isFirst = index === 0;
   const isLast = index === totalCount;
-  const isCompleted = !current && !locked;
-
-  const Icon = isCompleted ? Check : locked ? Lock : isLast ? Crown : Star;
-
-  const href = isCompleted ? `/lesson/${id}` : "/lesson";
+  const isCompleted = !current && !locked && !unlockedNext;
+  const Icon = isCompleted ? Check : locked ? Lock : isLast ? Crown : Play;
+  const href = `/lesson/${id}`;
 
   return (
-    <Link 
-      href={href} 
-      aria-disabled={locked} 
+    <Link
+      href={href}
+      aria-disabled={locked}
       style={{ pointerEvents: locked ? "none" : "auto" }}
       className="flex flex-col items-center group"
     >
@@ -64,42 +62,28 @@ export const LessonButton = ({
         className="relative flex flex-col items-center"
         style={{
           right: `${rightPosition}px`,
-          marginTop: isFirst && !isCompleted ? 52 : 26,
+          marginTop: isFirst && !isCompleted ? 44 : 24,
         }}
       >
         {current ? (
-          <div className="h-[104px] w-[104px] relative">
-            <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-3 py-1.5 border border-emerald-200 font-extrabold text-xs uppercase text-emerald-700 bg-white rounded-xl shadow-sm animate-bounce tracking-wide z-10 whitespace-nowrap">
+          <div className="h-[96px] w-[96px] relative">
+            <div className="absolute -top-7 left-1/2 -translate-x-1/2 px-3 py-1 border border-[#163829]/25 font-bold text-xs text-black bg-[#EFE3CE] rounded-full shadow-sm z-10 whitespace-nowrap">
               {percentage > 0 ? "Resume" : "Start"}
-              <div
-                className="absolute left-1/2 -bottom-1.5 w-2.5 h-2.5 bg-white border-r border-b border-emerald-200 rotate-45 -translate-x-1/2"
-              />
             </div>
             <CircularProgressbarWithChildren
               value={Number.isNaN(percentage) ? 0 : percentage}
+              strokeWidth={6}
               styles={{
-                path: {
-                  stroke: "#10b981",
-                },
-                trail: {
-                  stroke: "#e2e8f0",
-                },
+                path: { stroke: "#163829" },
+                trail: { stroke: "#D5C2A2" },
               }}
             >
               <Button
                 size="rounded"
-                variant={locked ? "locked" : "secondary"}
-                className="h-[72px] w-[72px] border-b-8 shadow-md group-hover:scale-105 transition-transform"
+                variant="secondary"
+                className="h-[66px] w-[66px] shadow-md group-hover:scale-105 transition-transform"
               >
-                <Icon
-                  className={cn(
-                    "h-9 w-9",
-                    locked
-                    ? "text-slate-400"
-                    : "fill-white text-white",
-                    isCompleted && "fill-none stroke-[4]"
-                  )}
-                />
+                <Icon className="h-6 w-6 fill-[#E6D5B8] text-[#E6D5B8]" />
               </Button>
             </CircularProgressbarWithChildren>
           </div>
@@ -108,18 +92,18 @@ export const LessonButton = ({
             size="rounded"
             variant={locked ? "locked" : "secondary"}
             className={cn(
-              "h-[70px] w-[70px] border-b-8 transition-transform",
-              !locked && "shadow-sm group-hover:scale-105",
-              isCompleted && "bg-emerald-500 border-emerald-600 hover:bg-emerald-600"
+              "h-[62px] w-[62px] transition-transform",
+              !locked && "group-hover:scale-105",
+              isCompleted &&
+                "bg-[#EFE3CE] hover:bg-[#163829]/12 text-[#163829] border border-[#163829]/30 shadow-none"
             )}
           >
             <Icon
               className={cn(
-                "h-8 w-8",
-                locked
-                ? "text-slate-400"
-                : "fill-white text-white",
-                isCompleted && "fill-none stroke-[3.5]"
+                "h-6 w-6",
+                locked && "text-black/35",
+                unlockedNext && "fill-[#E6D5B8] text-[#E6D5B8]",
+                isCompleted && "text-[#163829] stroke-[2.75]"
               )}
             />
           </Button>
@@ -127,12 +111,12 @@ export const LessonButton = ({
 
         <span
           className={cn(
-            "mt-2 text-xs font-bold px-2.5 py-0.5 rounded-full border max-w-[160px] truncate",
-            current
-              ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+            "mt-2 text-xs font-semibold max-w-[160px] truncate",
+            current || unlockedNext
+              ? "text-black font-bold"
               : isCompleted
-              ? "bg-white text-slate-700 border-slate-200"
-              : "bg-slate-100 text-slate-400 border-slate-200"
+              ? "text-black/80"
+              : "text-black/45"
           )}
         >
           {title}

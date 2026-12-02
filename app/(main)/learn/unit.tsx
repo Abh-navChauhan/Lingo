@@ -27,6 +27,8 @@ export const Unit = ({
   activeLessonPercentage,
 }: Props) => {
   const completedInUnit = lessons.filter((lesson) => lesson.completed).length;
+  const firstUncompletedInUnit =
+    lessons.find((lesson) => !lesson.completed) ?? lessons[0];
 
   return (
     <>
@@ -36,11 +38,15 @@ export const Unit = ({
         description={description}
         completedLessons={completedInUnit}
         totalLessons={lessons.length}
+        continueHref={
+          firstUncompletedInUnit ? `/lesson/${firstUncompletedInUnit.id}` : "/lesson"
+        }
       />
       <div className="flex items-center flex-col relative pt-2 pb-4">
         {lessons.map((lesson, index) => {
           const isCurrent = lesson.id === activeLesson?.id;
-          const isLocked = !lesson.completed && !isCurrent;
+          const isUnitNext = lesson.id === firstUncompletedInUnit?.id;
+          const isLocked = !lesson.completed && !isCurrent && !isUnitNext;
 
           return (
             <LessonButton
@@ -50,8 +56,9 @@ export const Unit = ({
               index={index}
               totalCount={lessons.length - 1}
               current={isCurrent}
+              unlockedNext={isUnitNext && !isCurrent}
               locked={isLocked}
-              percentage={activeLessonPercentage}
+              percentage={isCurrent ? activeLessonPercentage : 0}
             />
           );
         })}

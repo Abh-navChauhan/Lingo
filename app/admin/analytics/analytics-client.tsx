@@ -161,9 +161,9 @@ export function AdminAnalyticsClient() {
   const primaryModelMetrics = analyticsDisplay.primaryModelMetrics;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-[#FAF9F6] text-neutral-900">
       {/* Dedicated Instructor Top Navigation Bar (Separated from Student UI) */}
-      <header className="bg-slate-950 text-white border-b border-slate-800 sticky top-0 z-30">
+      <header className="bg-neutral-950 text-white border-b border-neutral-800 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-x-3">
             <div className="p-2 bg-indigo-600 rounded-xl shadow-xs">

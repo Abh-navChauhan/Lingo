@@ -67,59 +67,23 @@ export const Items = ({
 
   return (
     <ul className="w-full flex flex-col gap-y-6">
-      {/* 1. Heart Refill with Points */}
-      <div className="flex items-center w-full p-4 gap-x-4 border-2 rounded-2xl bg-white shadow-sm">
-        <Image 
-          src="/heart.svg"
-          alt="Heart"
-          height={60}
-          width={60}
-        />
-        <div className="flex-1">
-          <p className="text-neutral-700 text-base lg:text-xl font-bold">
-            Refill hearts
-          </p>
-          <p className="text-muted-foreground text-sm">
-            Use your earned study points to top up hearts.
-          </p>
-        </div>
-        <Button
-          onClick={onRefillHearts}
-          disabled={pending || hearts === 5 || points < POINTS_TO_REFILL}
-        >
-          {hearts === 5 ? (
-            "full"
-          ) : (
-            <div className="flex items-center gap-x-1">
-              <Image
-                src="/points.svg"
-                alt="Points"
-                height={20}
-                width={20}
-              />
-              <p>{POINTS_TO_REFILL}</p>
-            </div>
-          )}
-        </Button>
-      </div>
-
-      {/* 2. Merit-Based 'Earn Your Premium' Card */}
-      <div className="w-full p-6 border-2 border-indigo-200 rounded-3xl bg-gradient-to-b from-indigo-50/60 to-white shadow-sm flex flex-col gap-y-4">
+      {/* Merit-Based 'Earn Your Premium' Card */}
+      <div className="w-full p-6 border border-[#163829]/15 rounded-3xl bg-[#EFE3CE] shadow-sm flex flex-col gap-y-4">
         <div className="flex items-start justify-between gap-x-4">
           <div className="flex items-center gap-x-3">
-            <div className="p-3 bg-indigo-500 rounded-2xl text-white shadow-md">
+            <div className="p-3 bg-[#163829] rounded-2xl text-[#E6D5B8] shadow-sm">
               <Sparkles className="h-7 w-7" />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-neutral-800 flex items-center gap-x-2">
+              <h2 className="font-serif text-[26px] font-normal text-[#163829] tracking-[-0.01em] flex items-center gap-x-2">
                 Merit Premium Pass
                 {hasActiveSubscription && (
-                  <span className="text-xs bg-green-500 text-white font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
+                  <span className="font-sans text-xs bg-[#163829] text-[#E6D5B8] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                     Active
                   </span>
                 )}
               </h2>
-              <p className="text-sm text-neutral-500">
+              <p className="text-sm text-black/65">
                 100% Free · Powered by Statistical Machine Learning
               </p>
             </div>
@@ -134,31 +98,32 @@ export const Items = ({
 
         {/* Status display */}
         {hasActiveSubscription ? (
-          <div className="bg-green-50 border border-green-200 rounded-2xl p-4 flex flex-col gap-y-2">
-            <div className="flex items-center gap-x-2 text-green-800 font-bold">
-              <Trophy className="h-5 w-5 text-yellow-500" />
+          <div className="bg-[#E6D5B8] border border-[#163829]/20 rounded-2xl p-4 flex flex-col gap-y-2">
+            <div className="flex items-center gap-x-2 text-[#163829] font-bold">
+              <Trophy className="h-5 w-5 text-[#163829]" />
               <span>{earnedPremium?.tier || meritEvaluation.tier} Active</span>
             </div>
-            <p className="text-sm text-green-700">
+            <p className="text-sm text-black/80">
               {daysRemaining} days remaining · Full Unlimited Hearts &amp; Adaptive Review unlocked.
             </p>
-            <p className="text-xs text-neutral-500 italic">
+            <p className="text-xs text-black/65 italic">
               {meritEvaluation.explanation}
             </p>
           </div>
         ) : isEligible ? (
-          <div className="bg-indigo-100/70 border border-indigo-300 rounded-2xl p-4 flex flex-col gap-y-3">
-            <div className="flex items-center gap-x-2 text-indigo-900 font-bold">
-              <CheckCircle2 className="h-5 w-5 text-indigo-600" />
+          <div className="bg-[#E6D5B8] border border-[#163829]/25 rounded-2xl p-4 flex flex-col gap-y-3">
+            <div className="flex items-center gap-x-2 text-[#163829] font-bold">
+              <CheckCircle2 className="h-5 w-5 text-[#163829]" />
               <span>You have qualified for free Merit Premium!</span>
             </div>
-            <p className="text-sm text-indigo-700">
+            <p className="text-sm text-black/80">
               {meritEvaluation.explanation} Click below to activate your {meritEvaluation.durationDays}-day pass.
             </p>
             <Button
               onClick={onClaimPremium}
               disabled={pending}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold tracking-wide w-full"
+              variant="secondary"
+              className="font-bold tracking-wide w-full rounded-full"
             >
               Claim My Free Premium Pass
             </Button>
@@ -166,29 +131,29 @@ export const Items = ({
         ) : (
           <div className="flex flex-col gap-y-3">
             {hasLegacyUnverifiedRow && (
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900">
+              <div className="bg-[#E6D5B8] border border-[#163829]/25 rounded-xl p-3 text-xs text-black/80">
                 An earlier database entitlement record is pending cleanup and is not treated as an active pass because the observed requirements below are not yet met.
               </div>
             )}
-            <div className="flex items-center justify-between text-sm font-bold text-neutral-700">
+            <div className="flex items-center justify-between text-sm font-bold text-black">
               <span>Progress towards Unlocking:</span>
-              <span className="text-indigo-600">{progressPct}%</span>
+              <span className="text-[#163829]">{progressPct}%</span>
             </div>
-            <div className="w-full bg-neutral-200 h-3 rounded-full overflow-hidden">
-              <div 
-                className="bg-indigo-500 h-full rounded-full transition-all duration-500"
+            <div className="w-full bg-[#163829]/15 h-3 rounded-full overflow-hidden">
+              <div
+                className="bg-[#163829] h-full rounded-full transition-all duration-500"
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className="bg-white border rounded-xl p-3 text-xs text-neutral-600 flex flex-col gap-y-1.5">
-              <p className="font-bold text-neutral-800">Qualification Benchmarks (Observed Data Only):</p>
+            <div className="bg-[#E6D5B8] border border-[#163829]/15 rounded-xl p-3 text-xs text-black/75 flex flex-col gap-y-1.5">
+              <p className="font-bold text-black">Qualification Benchmarks (Observed Data Only):</p>
               {meritEvaluation.criteria.map((criterion) => (
                 <div key={criterion.key} className="flex items-start gap-x-2">
-                  <span className={criterion.passed ? "text-green-600 font-bold" : "text-neutral-400"}>
+                  <span className={criterion.passed ? "text-[#163829] font-bold" : "text-black/40"}>
                     {criterion.passed ? "✓" : "○"}
                   </span>
                   <span>
-                    {criterion.description} — <strong>{criterion.value}</strong>
+                    {criterion.description} — <strong className="text-black">{criterion.value}</strong>
                   </span>
                 </div>
               ))}
@@ -197,32 +162,32 @@ export const Items = ({
         )}
 
         {/* Benefits List */}
-        <div className="border-t pt-3 flex flex-col gap-y-2">
-          <p className="text-xs uppercase font-extrabold text-neutral-400 tracking-wider">
+        <div className="border-t border-[#163829]/15 pt-3 flex flex-col gap-y-2">
+          <p className="text-xs uppercase font-bold text-black/55 tracking-wider">
             Benefits You Can Earn:
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-neutral-700">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-black/80">
             <div className="flex items-center gap-x-2">
-              <span className="text-green-600 font-bold">✓</span>
-              <span>Unlimited Hearts & practice</span>
+              <span className="text-[#163829] font-bold">✓</span>
+              <span>Unlimited Hearts &amp; practice</span>
             </div>
             <div className="flex items-center gap-x-2">
-              <span className="text-green-600 font-bold">✓</span>
+              <span className="text-[#163829] font-bold">✓</span>
               <span>Personalised ML review drills</span>
             </div>
             <div className="flex items-center gap-x-2">
-              <span className="text-green-600 font-bold">✓</span>
+              <span className="text-[#163829] font-bold">✓</span>
               <span>Legendary Challenge modules</span>
             </div>
             <div className="flex items-center gap-x-2">
-              <span className="text-green-600 font-bold">✓</span>
+              <span className="text-[#163829] font-bold">✓</span>
               <span>Zero paywalls or subscriptions</span>
             </div>
           </div>
         </div>
 
         <Link href="/intelligence">
-          <Button variant="ghost" className="w-full text-indigo-600 font-bold text-sm gap-x-2">
+          <Button variant="ghost" className="w-full text-[#163829] font-bold text-sm gap-x-2">
             <Brain className="h-4 w-4" />
             View My Learning Intelligence Dashboard
             <ArrowRight className="h-4 w-4" />

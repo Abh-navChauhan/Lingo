@@ -15,7 +15,7 @@ export default function IntelligenceError({
       <div className="inline-flex p-3 bg-amber-100 text-amber-700 rounded-2xl">
         <AlertTriangle className="h-7 w-7" />
       </div>
-      <h2 className="text-lg font-extrabold text-neutral-800">
+      <h2 className="font-serif text-2xl font-normal text-[#163829] tracking-[-0.01em]">
         Unable to Load Learning Intelligence
       </h2>
       <p className="text-xs text-neutral-600">

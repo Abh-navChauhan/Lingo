@@ -5,6 +5,8 @@ import { loadAdaptiveLearnerContext } from "@/lib/adaptive-server";
 
 import { Quiz } from "./quiz";
 
+export const dynamic = "force-dynamic";
+
 type Props = {
   searchParams?: {
     revision?: string;

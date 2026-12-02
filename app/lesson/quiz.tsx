@@ -9,8 +9,6 @@ import { useState, useTransition, useEffect, useRef } from "react";
 import { useAudio, useWindowSize, useMount } from "react-use";
 import { Brain, Sparkles, Trophy, ArrowRight, Loader } from "lucide-react";
 
-import { reduceHearts } from "@/actions/user-progress";
-import { useHeartsModal } from "@/store/use-hearts-modal";
 import { challengeOptions, challenges } from "@/db/schema";
 import { usePracticeModal } from "@/store/use-practice-modal";
 import { upsertChallengeProgress } from "@/actions/challenge-progress";
@@ -80,17 +78,14 @@ function buildInitialSessionPool(
 
 export const Quiz = ({
   initialPercentage,
-  initialHearts,
   initialLessonId,
   initialLessonChallenges,
-  userSubscription,
   initialDifficulty = "Easy",
   initialDifficultyReason = "Starting gently at Easy difficulty.",
   dueChallengeIds = [],
   masteredChallengeIds = [],
   isRevisionMode = false,
 }: Props) => {
-  const { open: openHeartsModal } = useHeartsModal();
   const { open: openPracticeModal } = usePracticeModal();
 
   useMount(() => {
@@ -108,10 +103,10 @@ export const Quiz = ({
   const [pending, startTransition] = useTransition();
 
   const [lessonId] = useState(initialLessonId);
-  const [hearts, setHearts] = useState(initialHearts);
   const [percentage, setPercentage] = useState(() => {
     return initialPercentage === 100 ? 0 : initialPercentage;
   });
+  const [correctAnswerText, setCorrectAnswerText] = useState<string | null>(null);
   const [challengesList] = useState(initialLessonChallenges);
   const [sessionPool] = useState<LessonChallengeItem[]>(() =>
     buildInitialSessionPool(
@@ -174,7 +169,9 @@ export const Quiz = ({
   const [mlResult, setMlResult] = useState<any>(null);
 
   const challenge =
-    sessionPool.find((item) => item.id === currentChallengeId) ?? undefined;
+    initialLessonChallenges.find((item) => item.id === currentChallengeId) ??
+    sessionPool.find((item) => item.id === currentChallengeId) ??
+    undefined;
   const options = challenge?.challengeOptions ?? [];
 
   // Reset per-question timers whenever the active challenge changes
@@ -279,18 +276,12 @@ export const Quiz = ({
     if (!selectedOption || !challenge) return;
     const activeChallenge = challenge;
 
-    if (status === "wrong") {
-      setStatus("none");
-      setSelectedOption(undefined);
-      setAttemptCount((prev) => prev + 1);
-      questionStartRef.current = Date.now();
-      return;
-    }
-
-    if (status === "correct") {
+    // Both correct and submitted wrong answers advance cleanly to the next question
+    if (status === "correct" || status === "wrong") {
       onNext();
       setStatus("none");
       setSelectedOption(undefined);
+      setCorrectAnswerText(null);
       return;
     }
 
@@ -305,95 +296,61 @@ export const Quiz = ({
     const nextAttemptNum = (challengeAttemptCounts[activeChallenge.id] ?? 0) + 1;
     const isCorrectAttempt = correctOption.id === selectedOption;
 
-    if (isCorrectAttempt) {
-      startTransition(() => {
-        upsertChallengeProgress(activeChallenge.id)
-          .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
-
-            setChallengeAttemptCounts((prev) => ({
-              ...prev,
-              [activeChallenge.id]: nextAttemptNum,
-            }));
-            setQuestionAttemptsLog((prev) => [
-              ...prev,
-              {
-                challengeId: activeChallenge.id,
-                submittedAnswer: chosenOption.text,
-                isCorrect: true,
-                responseTimeMs,
-                attemptNumber: nextAttemptNum,
-                hintsUsed: 0,
-                answeredAt: new Date().toISOString(),
-              },
-            ]);
-
-            latestOutcomeRef.current = {
+    startTransition(() => {
+      upsertChallengeProgress(activeChallenge.id, isCorrectAttempt)
+        .then(() => {
+          setChallengeAttemptCounts((prev) => ({
+            ...prev,
+            [activeChallenge.id]: nextAttemptNum,
+          }));
+          setQuestionAttemptsLog((prev) => [
+            ...prev,
+            {
               challengeId: activeChallenge.id,
-              isFirstTryCorrect:
-                nextAttemptNum === 1 && !mistakeChallengeIds.includes(activeChallenge.id),
-              responseTimeMs: Math.max(100, Date.now() - challengeStartRef.current),
-            };
+              submittedAnswer: chosenOption.text,
+              isCorrect: isCorrectAttempt,
+              responseTimeMs,
+              attemptNumber: nextAttemptNum,
+              hintsUsed: 0,
+              answeredAt: new Date().toISOString(),
+            },
+          ]);
 
-            const progressStep =
-              initialPercentage === 100
-                ? 100 / Math.max(1, sessionPool.length)
-                : 100 / Math.max(1, challengesList.length);
+          latestOutcomeRef.current = {
+            challengeId: activeChallenge.id,
+            isFirstTryCorrect:
+              isCorrectAttempt &&
+              nextAttemptNum === 1 &&
+              !mistakeChallengeIds.includes(activeChallenge.id),
+            responseTimeMs: Math.max(100, Date.now() - challengeStartRef.current),
+          };
 
+          const progressStep =
+            initialPercentage === 100
+              ? 100 / Math.max(1, sessionPool.length)
+              : 100 / Math.max(1, challengesList.length);
+
+          setPercentage((prev) => Math.min(100, prev + progressStep));
+
+          if (isCorrectAttempt) {
             correctControls.play();
             setStatus("correct");
-            setPercentage((prev) => Math.min(100, prev + progressStep));
+            setCorrectAnswerText(null);
             setCorrectChallengesCount((prev) => prev + 1);
-
-            // This is a practice
-            if (initialPercentage === 100) {
-              setHearts((prev) => Math.min(prev + 1, 5));
-            }
-          })
-          .catch(() => toast.error("Something went wrong. Please try again."));
-      });
-    } else {
-      startTransition(() => {
-        reduceHearts(activeChallenge.id)
-          .then((response) => {
-            if (response?.error === "hearts") {
-              openHeartsModal();
-              return;
-            }
-
-            setChallengeAttemptCounts((prev) => ({
-              ...prev,
-              [activeChallenge.id]: nextAttemptNum,
-            }));
-            setQuestionAttemptsLog((prev) => [
-              ...prev,
-              {
-                challengeId: activeChallenge.id,
-                submittedAnswer: chosenOption.text,
-                isCorrect: false,
-                responseTimeMs,
-                attemptNumber: nextAttemptNum,
-                hintsUsed: 0,
-                answeredAt: new Date().toISOString(),
-              },
-            ]);
-
+          } else {
             incorrectControls.play();
             setStatus("wrong");
-            setMistakeChallengeIds((prev) => 
-              prev.includes(activeChallenge.id) ? prev : [...prev, activeChallenge.id]
+            setCorrectAnswerText(correctOption.text);
+            setAttemptCount((prev) => prev + 1);
+            setMistakeChallengeIds((prev) =>
+              prev.includes(activeChallenge.id)
+                ? prev
+                : [...prev, activeChallenge.id]
             );
-
-            if (!response?.error) {
-              setHearts((prev) => Math.max(prev - 1, 0));
-            }
-          })
-          .catch(() => toast.error("Something went wrong. Please try again."));
-      });
-    }
+          }
+        })
+        .catch(() => toast.error("Something went wrong. Please try again."));
+    });
   };
 
   if (!challenge) {
@@ -422,94 +379,90 @@ export const Quiz = ({
             height={45}
             width={45}
           />
-          <h1 className="text-xl lg:text-3xl font-bold text-neutral-700">
+          <h1 className="font-serif text-[34px] lg:text-[42px] font-normal text-[#163829] tracking-[-0.015em] leading-[1.12]">
             Great job! <br /> You&apos;ve completed the lesson.
           </h1>
 
-          <div className="flex items-center gap-x-4 w-full justify-center">
+          <div className="flex items-center gap-x-4 w-full max-w-xs justify-center">
             <ResultCard
               variant="points"
-              value={challengesList.length * 10}
-            />
-            <ResultCard
-              variant="hearts"
-              value={hearts}
+              value={correctChallengesCount * 10}
             />
           </div>
 
           {/* ML ADAPTIVE LEARNING INTELLIGENCE RESULTS CARD */}
-          <div className="w-full border-2 border-indigo-200 rounded-3xl p-5 bg-gradient-to-br from-indigo-50/70 via-white to-blue-50/60 shadow-md text-left flex flex-col gap-y-3">
-            <div className="flex items-center justify-between border-b pb-2.5">
+          <div className="w-full border border-[#163829]/20 rounded-3xl p-5 bg-[#EFE3CE] shadow-sm text-left flex flex-col gap-y-3">
+            <div className="flex items-center justify-between border-b border-[#163829]/15 pb-2.5">
               <div className="flex items-center gap-x-2">
-                <div className="p-2 bg-indigo-600 rounded-xl text-white shadow-sm">
+                <div className="p-2 bg-[#163829] rounded-xl text-[#E6D5B8] shadow-sm">
                   <Brain className="h-5 w-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-neutral-800 text-sm md:text-base">
+                  <h3 className="font-serif text-xl font-normal text-[#163829] tracking-[-0.01em]">
                     Statistical ML Evaluation
                   </h3>
-                  <p className="text-[11px] text-neutral-500">
+                  <p className="text-[11px] text-black/65">
                     {formatQuizModelLabel(mlResult?.modelUsed, mlResult?.modelVersion)}
                   </p>
                 </div>
               </div>
               {isAnalyzing ? (
-                <div className="flex items-center gap-x-1.5 text-xs text-indigo-600 font-bold">
+                <div className="flex items-center gap-x-1.5 text-xs text-[#163829] font-bold">
                   <Loader className="h-4 w-4 animate-spin" />
                   <span>Analyzing...</span>
                 </div>
               ) : mlResult?.mlServiceStatus === "connected" ? (
-                <span className="bg-indigo-600 text-white font-extrabold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="bg-[#163829] text-[#E6D5B8] font-bold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                   {mlResult.predictedMastery}
                 </span>
               ) : (
-                <span className="bg-amber-100 text-amber-800 font-extrabold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="bg-[#E6D5B8] text-[#163829] border border-[#163829]/25 font-bold text-xs px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                   Rule-Based Fallback
                 </span>
               )}
             </div>
 
             {isAnalyzing ? (
-              <div className="py-4 text-center text-xs text-neutral-500 flex flex-col items-center gap-y-2">
-                <Loader className="h-6 w-6 animate-spin text-indigo-600" />
+              <div className="py-4 text-center text-xs text-black/65 flex flex-col items-center gap-y-2">
+                <Loader className="h-6 w-6 animate-spin text-[#163829]" />
                 <span>Computing real session features &amp; running Random Forest + K-Means...</span>
               </div>
             ) : mlResult?.mlServiceStatus === "connected" ? (
               <div className="flex flex-col gap-y-2.5 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-neutral-700 bg-white p-3 rounded-2xl border">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-black bg-[#E6D5B8] p-3 rounded-2xl border border-[#163829]/15">
                   <div>
-                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
+                    <span className="text-black/55 font-bold uppercase text-[10px]">
                       {mlResult.isColdStart || (mlResult.completedSessionsCount ?? 0) < 3
                         ? "Provisional Learning Estimate"
                         : "Experimental Learning Estimate"}
                     </span>
-                    <p className="text-sm font-black text-indigo-700">
+                    <p className="text-sm font-bold text-[#163829]">
                       {mlResult.predictedMastery}
                     </p>
-                    <p className="text-[11px] text-neutral-500 mt-0.5">
+                    <p className="text-[11px] text-black/65 mt-0.5">
                       Session accuracy: {mlResult.accuracyPct}% (
                       {mlResult.sessionAttemptedChallenges ?? challengesList.length} attempted)
                     </p>
                   </div>
                   <div>
-                    <span className="text-neutral-400 font-extrabold uppercase text-[10px]">
+                    <span className="text-black/55 font-bold uppercase text-[10px]">
                       Exploratory Study Pattern
                     </span>
                     {mlResult.studentClusterVisible ? (
                       <>
-                        <p className="text-sm font-black text-purple-700 truncate">
+                        <p className="text-sm font-bold text-[#163829] truncate">
                           {mlResult.clusterLabel}
                         </p>
-                        <p className="text-[10px] text-neutral-500 mt-0.5">
+                        <p className="text-[10px] text-black/65 mt-0.5">
                           Exploratory summary only (not a fixed learner identity).
                         </p>
                       </>
                     ) : (
                       <>
-                        <p className="text-sm font-bold text-neutral-600">
+                        <p className="text-sm font-bold text-black/75">
                           Needs More History
                         </p>
-                        <p className="text-[10px] text-neutral-500 mt-0.5">
+                        <p className="text-[10px] text-black/65 mt-0.5">
                           Complete 3+ lessons with full history before pattern grouping appears.
                         </p>
                       </>
@@ -593,46 +546,39 @@ export const Quiz = ({
   const questionDifficulty = classifyChallengeDifficulty(challenge);
   const difficultyBadgeStyle =
     difficultyState.difficulty === "Hard"
-      ? "bg-indigo-100 text-indigo-800 border-indigo-200"
+      ? "bg-[#163829] text-[#E6D5B8] border-[#163829]"
       : difficultyState.difficulty === "Medium"
-      ? "bg-sky-100 text-sky-800 border-sky-200"
-      : "bg-emerald-100 text-emerald-800 border-emerald-200";
+      ? "bg-[#EFE3CE] text-black border-[#163829]/40"
+      : "bg-[#EFE3CE] text-[#163829] border-[#163829]/30";
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
+    <div className="min-h-screen flex flex-col bg-[#E6D5B8] text-black">
       {incorrectAudio}
       {correctAudio}
-      <Header
-        hearts={hearts}
-        percentage={percentage}
-        hasActiveSubscription={!!userSubscription?.isActive}
-      />
-      <div className="flex-1 py-6 px-4 flex items-center justify-center">
+      <Header percentage={percentage} />
+      <div className="flex-1 py-8 px-5 sm:px-8 flex items-center justify-center">
         <div
           key={challenge.id}
-          className="w-full max-w-[660px] rounded-3xl border border-slate-200/90 bg-white p-6 sm:p-8 shadow-sm flex flex-col gap-y-7 animate-fade-in"
+          className="w-full max-w-[620px] flex flex-col gap-y-7 animate-fade-in"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-slate-50 px-3.5 py-2 text-xs text-slate-700">
-            <div className="flex items-center gap-x-2">
-              <span
-                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-extrabold uppercase tracking-wide ${difficultyBadgeStyle}`}
-              >
-                {difficultyState.difficulty} Pace
+          <div className="flex flex-wrap items-center gap-2 text-xs text-black/65">
+            <span
+              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-bold ${difficultyBadgeStyle}`}
+            >
+              {difficultyState.difficulty}
+            </span>
+            {isRevisionMode || isRevisionSelection ? (
+              <span className="font-bold text-[#163829]">
+                Smart Review
               </span>
-              {isRevisionMode || isRevisionSelection ? (
-                <span className="inline-flex items-center rounded-full border border-amber-200 bg-amber-100 px-2.5 py-0.5 font-bold text-amber-800">
-                  Smart Review
-                </span>
-              ) : (
-                <span className="text-[11px] font-semibold text-slate-500">
-                  Question: {questionDifficulty}
-                </span>
-              )}
-            </div>
-            <span className="text-slate-600 font-medium">{difficultyState.reason}</span>
+            ) : (
+              <span>Level: {questionDifficulty}</span>
+            )}
+            <span className="text-black/30">·</span>
+            <span>{difficultyState.reason}</span>
           </div>
 
-          <h1 className="text-xl lg:text-2xl font-black text-slate-900 tracking-tight leading-snug">
+          <h1 className="font-serif text-[34px] lg:text-[42px] font-normal text-[#163829] tracking-[-0.015em] leading-[1.12]">
             {title}
           </h1>
 
@@ -641,7 +587,11 @@ export const Quiz = ({
               <QuestionBubble question={challenge.question} />
             )}
             <Challenge
-              options={options}
+              options={
+                questionDifficulty !== "Hard"
+                  ? options
+                  : options.map((opt) => ({ ...opt, imageSrc: null }))
+              }
               onSelect={onSelect}
               status={status}
               selectedOption={selectedOption}
@@ -655,6 +605,7 @@ export const Quiz = ({
         disabled={pending || !selectedOption}
         status={status}
         onCheck={onContinue}
+        correctAnswer={correctAnswerText}
       />
     </div>
   );

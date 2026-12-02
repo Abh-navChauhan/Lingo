@@ -9,23 +9,13 @@ export const QuestionBubble = ({ question }: Props) => {
     <div className="flex items-center gap-x-4 mb-6">
       <Image
         src="/mascot.svg"
-        alt="Mascot"
-        height={52}
-        width={52}
-        className="hidden lg:block shrink-0"
+        alt="Lingo"
+        height={44}
+        width={44}
+        className="shrink-0"
       />
-      <Image
-        src="/mascot.svg"
-        alt="Mascot"
-        height={38}
-        width={38}
-        className="block lg:hidden shrink-0"
-      />
-      <div className="relative py-3 px-4 border border-indigo-200/80 bg-indigo-50/50 rounded-2xl text-sm lg:text-base font-bold text-slate-800 shadow-xs">
+      <div className="py-3 px-4 border border-[#163829]/20 bg-[#EFE3CE] rounded-2xl text-base font-bold text-black shadow-xs">
         {question}
-        <div
-          className="absolute -left-2 top-1/2 w-3 h-3 bg-indigo-50 border-l border-b border-indigo-200/80 rotate-45 -translate-y-1/2"
-        />
       </div>
     </div>
   );

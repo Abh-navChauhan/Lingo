@@ -20,7 +20,7 @@ export const Header = ({ title }: Props) => {
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 leading-none">
             Active Course
           </p>
-          <h1 className="font-black text-lg text-slate-800 leading-tight">
+          <h1 className="font-serif text-2xl font-normal text-[#163829] leading-tight">
             {title}
           </h1>
         </div>
